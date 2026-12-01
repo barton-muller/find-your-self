@@ -299,8 +299,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } else saveTrips({ ...cur, list });
   }, [flush, saveTrips, loadTrip]);
 
+  const importing = useRef(new Set<string>());
   const importTrip = useCallback(async (name: string, path: string): Promise<string | null> => {
     if (!configured(cfgRef.current)) return 'Connect a repository first.';
+    if (importing.current.has(path)) return null; // a second tap while the first is still downloading
+    const same = tripsRef.current.list.find((t) => t.path === path);
+    if (same) { // already on this device: open it instead of adding a second copy
+      if (same.archived) saveTrips({ ...tripsRef.current, list: tripsRef.current.list.map((t) => (t.id === same.id ? { ...t, archived: false } : t)) });
+      await switchTrip(same.id);
+      return null;
+    }
+    importing.current.add(path);
     try {
       const c = await effCfg();
       if (!c) return 'Signed out of GitHub. Sign in again in Settings.';
@@ -315,8 +324,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return null;
     } catch (e) {
       return e instanceof Error ? e.message : String(e);
+    } finally {
+      importing.current.delete(path);
     }
-  }, [flush, saveTrips, loadTrip, effCfg]);
+  }, [flush, saveTrips, loadTrip, effCfg, switchTrip]);
 
   const saveCfg = useCallback((c: SyncConfig | null) => {
     cfgRef.current = c;

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { get, migrateLegacy, set } from './storage';
+import { get, set } from './storage';
 import { applyEntry, diffEntry, sameTargets, type Entry } from './history';
 import { now, uid } from './model';
 import { todayStr } from './dates';
@@ -44,7 +44,6 @@ interface Ctx {
 const StoreCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useStore = () => useContext(StoreCtx);
 
-const OLD_PLAN_KEY = 'plan-v1';
 const TRIPS_KEY = 'trips-v1';
 const CFG_KEY = 'sync-cfg-v1';
 const planKey = (id: string) => `plan:${id}`;
@@ -129,7 +128,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let p: Plan | undefined;
       let c: SyncConfig | undefined;
       let firstRun = false;
-      await migrateLegacy();
       try {
         c = await get<SyncConfig>(CFG_KEY);
         try {
@@ -140,13 +138,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         tr = await get<TripsState>(TRIPS_KEY);
         if (!tr) {
-          // first start with trips: the single plan of earlier versions becomes the first trip
-          const legacy = await get<Plan>(OLD_PLAN_KEY);
-          tr = { active: 'main', list: [{ id: 'main', name: legacy ? 'My trip' : 'Example trip' }] };
-          if (legacy) await set(planKey('main'), legacy);
+          tr = { active: 'main', list: [{ id: 'main', name: 'Example trip' }] };
           await set(TRIPS_KEY, tr);
-          p = legacy;
-          firstRun = !legacy;
+          firstRun = true;
         } else {
           p = await get<Plan>(planKey(tr.active));
         }

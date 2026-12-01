@@ -1,6 +1,6 @@
 import { BRAND } from './brand';
 
-interface Brief { repo: string; token?: string; branch: string; trip?: string; path?: string; dir?: string; server?: string }
+interface Brief { repo: string; token?: string; branch: string; trip?: string; path?: string; server?: string }
 
 // A message to paste into an AI coding agent (Claude Code and similar) so it can edit trips in the repo.
 export function aiBrief(o: Brief): string {
@@ -13,7 +13,8 @@ Branch: ${o.branch}
 ${o.token ? `Token: ${o.token}
 Clone: git clone --branch ${o.branch} https://${o.token}@${host}/${o.repo}.git` : `Clone: git clone --branch ${o.branch} https://${host}/${o.repo}.git
 Sign in to ${o.server ? host : 'GitHub'} on this computer first${o.server ? '' : ' (for example with: gh auth login)'}, so git can push to this private repo.`}
-${o.dir ? `This app's files are in the folder ${o.dir} of the repo (other apps may use other folders). Work inside it, and read ${o.dir}AGENTS.md first.\n` : ''}${o.path ? `Current trip: "${o.trip ?? ''}" in ${o.path}. Other trips are in ${o.dir ?? ''}trips/<name>/plan.json.` : `Trips are in ${o.dir ?? ''}trips/<name>/plan.json.`}
+This app's files are in the folder ${BRAND.folder}/ of the repo (other apps may use other folders). Work inside it, and read ${BRAND.folder}/AGENTS.md first.
+${o.path ? `Current trip: "${o.trip ?? ''}" in ${BRAND.folder}/${o.path}. Other trips are in ${BRAND.folder}/trips/<name>/plan.json.` : `Trips are in ${BRAND.folder}/trips/<name>/plan.json.`}
 
 ${o.token ? 'The token is an access token with write access to this one repo. Use it only for this repo. Do not print it back, and do not write it into any file or commit.' : 'Use my own login for this repo. Do not write credentials into any file or commit.'}
 

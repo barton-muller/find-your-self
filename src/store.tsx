@@ -7,7 +7,7 @@ import { emptyPlan, uniquePath } from './trips';
 import { planPts, prefetchOverview } from './tiles';
 import { clearAuth, finishSignIn, freshAccess, loadAuth, startSignIn, type AuthState } from './auth';
 import { seedPlan } from './seed';
-import { configured, detectDir, fetchRemote, mergePlans, samePlan, syncPlan } from './sync';
+import { configured, FOLDER, fetchRemote, mergePlans, samePlan, syncPlan } from './sync';
 import type { Plan, SyncConfig, TripMeta, TripsState } from './types';
 
 export type SyncState = { status: 'off' | 'idle' | 'syncing' | 'ok' | 'error'; at?: number; error?: string };
@@ -37,7 +37,7 @@ interface Ctx {
   authError: string;
   signIn: () => void;
   signOut: () => Promise<void>;
-  chooseRepo: (repo: string, branch: string, dir?: string) => Promise<void>;
+  chooseRepo: (repo: string, branch: string) => Promise<void>;
   effCfg: () => Promise<SyncConfig | null>;
 }
 
@@ -80,7 +80,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const activePath = useCallback((): string => {
     const t = tripsRef.current;
     const cur = t.list.find((x) => x.id === t.active)!;
-    if (cur.path) return cur.path;
+    if (cur.path?.startsWith('trips/')) return cur.path;
     const path = uniquePath(cur.name, t.list);
     saveTrips({ ...t, list: t.list.map((x) => (x.id === cur.id ? { ...x, path } : x)) });
     return path;
@@ -105,7 +105,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const c = await effCfg();
       if (!c) throw new Error('Signed out of GitHub. Sign in again in Settings.');
-      const merged = await syncPlan({ ...c, path: `${c.dir ?? ''}${activePath()}` }, p);
+      const merged = await syncPlan({ ...c, path: `${FOLDER}${activePath()}` }, p);
       if (tripsRef.current.active !== tid) {
         set(planKey(tid), merged).catch(() => {});
       } else if (!samePlan(merged, planRef.current!)) {
@@ -142,7 +142,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!tr) {
           // first start with trips: the single plan of earlier versions becomes the first trip
           const legacy = await get<Plan>(OLD_PLAN_KEY);
-          tr = { active: 'main', list: [{ id: 'main', name: legacy ? 'My trip' : 'Example trip', path: legacy && c?.path ? c.path : undefined }] };
+          tr = { active: 'main', list: [{ id: 'main', name: legacy ? 'My trip' : 'Example trip' }] };
           if (legacy) await set(planKey('main'), legacy);
           await set(TRIPS_KEY, tr);
           p = legacy;
@@ -313,7 +313,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const c = await effCfg();
       if (!c) return 'Signed out of GitHub. Sign in again in Settings.';
-      const remote = await fetchRemote({ ...c, path: `${c.dir ?? ''}${path}` });
+      const remote = await fetchRemote({ ...c, path: `${FOLDER}${path}` });
       if (!remote) return `No plan.json found at ${path}.`;
       await flush();
       const cur = tripsRef.current;
@@ -345,10 +345,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (cfgRef.current?.viaGitHub) saveCfg(null);
   }, [saveCfg]);
 
-  const chooseRepo = useCallback(async (repo: string, branch: string, dir?: string) => {
-    const base: SyncConfig = { repo, branch, path: 'plan.json', token: '', viaGitHub: true };
-    const t = await freshAccess();
-    saveCfg({ ...base, dir: dir ?? (t ? await detectDir({ ...base, token: t }) : '') });
+  const chooseRepo = useCallback(async (repo: string, branch: string) => {
+    saveCfg({ repo, branch, token: '', viaGitHub: true });
   }, [saveCfg]);
 
   const value = useMemo<Ctx | null>(

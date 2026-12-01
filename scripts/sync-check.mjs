@@ -13,7 +13,7 @@ import { fakes } from 'pages-storage/testing';
 const dir = mkdtempSync(join(tmpdir(), 'sync-check-'));
 const bundle = await rolldown({ input: 'src/sync.ts', platform: 'node' });
 await bundle.write({ file: join(dir, 'sync.mjs'), format: 'esm' });
-const { syncPlan, fetchRemote, listRemoteTrips, detectDir, configured } = await import(pathToFileURL(join(dir, 'sync.mjs')));
+const { syncPlan, fetchRemote, listRemoteTrips, configured, FOLDER } = await import(pathToFileURL(join(dir, 'sync.mjs')));
 
 const plan = (stops = {}, at = 1) => ({ v: 1, todos: {}, start: '2026-01-01', end: '2026-01-10', startId: 'a', metaUpdatedAt: at, stops, legs: {} });
 const stop = (name, updatedAt) => ({ id: name, name, updatedAt, nights: 1 });
@@ -36,19 +36,19 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
   const setup = (branch = 'u/anna') => {
     const server = make();
     globalThis.fetch = server.fetch;
-    const cfg = { token: `tok-${id}-${Math.random()}`, repo: 'me/data', server: origin, path: 'trips/t1/plan.json', branch, dir: '' };
+    const cfg = { token: `tok-${id}-${Math.random()}`, repo: 'me/data', server: origin, path: `${FOLDER}trips/t1/plan.json`, branch };
     return { server, cfg };
   };
 
   await test(`${id}: the first sync makes a personal branch from "template" and writes the plan there`, async () => {
     const { server, cfg } = setup();
     server.seed({ 'README.md': 'main' });
-    server.seed({ 'README.md': 'main', 'trips/example/plan.json': json(plan()) }, 'template');
+    server.seed({ 'README.md': 'main', [`${FOLDER}trips/example/plan.json`]: json(plan()) }, 'template');
     const mine = plan({ a: stop('Hanoi', 5) }, 5);
     assert.deepEqual(await syncPlan(cfg, mine), mine);
-    assert.deepEqual(Object.keys(server.files('u/anna')).sort(), ['README.md', 'trips/example/plan.json', 'trips/t1/plan.json']);
+    assert.deepEqual(Object.keys(server.files('u/anna')).sort(), ['README.md', `${FOLDER}trips/example/plan.json`, `${FOLDER}trips/t1/plan.json`]);
     assert.deepEqual(server.files('main'), { 'README.md': 'main' });
-    assert.equal(JSON.parse(server.files('u/anna')['trips/t1/plan.json']).stops.a.name, 'Hanoi');
+    assert.equal(JSON.parse(server.files('u/anna')[cfg.path]).stops.a.name, 'Hanoi');
   });
 
   await test(`${id}: a second device merges per record, newest wins, and both end the same`, async () => {
@@ -58,15 +58,8 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
     const second = await syncPlan(cfg, plan({ a: stop('Hanoi old', 1), c: stop('Saigon', 9) }));
     assert.deepEqual(Object.keys(second.stops).sort(), ['a', 'b', 'c']);
     assert.equal(second.stops.a.name, 'Hanoi'); // the remote record was newer
-    assert.deepEqual(JSON.parse(server.files('main')['trips/t1/plan.json']), second);
+    assert.deepEqual(JSON.parse(server.files('main')[cfg.path]), second);
     assert.equal((await fetchRemote(cfg)).plan.stops.c.name, 'Saigon');
-  });
-
-  await test(`${id}: the app folder wins over a stray plan at the repo root`, async () => {
-    const { server, cfg } = setup('main');
-    server.seed({ 'README.md': 'x', 'trips/example-trip/plan.json': json(plan()), 'find-your-self/trips/t1/plan.json': json(plan()) });
-    assert.equal(await detectDir(cfg), 'find-your-self/');
-    assert.deepEqual(await listRemoteTrips({ ...cfg, dir: 'find-your-self/' }), [{ name: 't1', path: 'trips/t1/plan.json' }]);
   });
 
   await test(`${id}: nothing to write means no commit`, async () => {
@@ -93,15 +86,13 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
     assert.equal(await fetchRemote(cfg), null);
   });
 
-  await test(`${id}: trips in the repo are listed, in the root or in the app's folder`, async () => {
+  await test(`${id}: only trips in the app's folder are listed; files at the repo root are ignored`, async () => {
     const { server, cfg } = setup('main');
-    server.seed({ 'plan.json': json(plan()), 'trips/asia/plan.json': json(plan()), 'trips/europe/plan.json': json(plan()), 'trips/europe/notes.md': 'n', 'other/plan.json': '{}' });
-    assert.deepEqual(await listRemoteTrips(cfg), [{ name: 'Main trip', path: 'plan.json' }, { name: 'asia', path: 'trips/asia/plan.json' }, { name: 'europe', path: 'trips/europe/plan.json' }]);
-    assert.equal(await detectDir(cfg), '');
-    const folder = setup('main');
-    folder.server.seed({ 'find-your-self/trips/x/plan.json': json(plan()), 'README.md': 'x' });
-    assert.deepEqual(await listRemoteTrips({ ...folder.cfg, dir: 'find-your-self/' }), [{ name: 'x', path: 'trips/x/plan.json' }]);
-    assert.equal(await detectDir(folder.cfg), 'find-your-self/');
+    server.seed({
+      'plan.json': json(plan()), 'trips/old/plan.json': json(plan()), 'other/trips/z/plan.json': json(plan()),
+      [`${FOLDER}trips/asia/plan.json`]: json(plan()), [`${FOLDER}trips/europe/plan.json`]: json(plan()), [`${FOLDER}trips/europe/notes.md`]: 'n', [`${FOLDER}plan.json`]: json(plan()),
+    });
+    assert.deepEqual(await listRemoteTrips(cfg), [{ name: 'asia', path: 'trips/asia/plan.json' }, { name: 'europe', path: 'trips/europe/plan.json' }]);
   });
 
   await test(`${id}: a wrong token and a missing repo say so in words`, async () => {
@@ -122,9 +113,9 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
 }
 
 await test('configured: GitLab subgroups are fine, a plain word is not', () => {
-  assert.ok(configured({ token: 't', repo: 'group/sub/project', path: 'plan.json', branch: 'main' }));
-  assert.ok(!configured({ token: 't', repo: 'project', path: 'plan.json', branch: 'main' }));
-  assert.ok(!configured({ token: 't', repo: 'a/b', path: 'plan.json', branch: 'main', server: 'http://insecure' }));
+  assert.ok(configured({ token: 't', repo: 'group/sub/project', branch: 'main' }));
+  assert.ok(!configured({ token: 't', repo: 'project', branch: 'main' }));
+  assert.ok(!configured({ token: 't', repo: 'a/b', branch: 'main', server: 'http://insecure' }));
 });
 
 rmSync(dir, { recursive: true, force: true });

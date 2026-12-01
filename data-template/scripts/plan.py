@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate, summarise and safely edit trip plans.
 
-A repo can hold several trips: trips/<name>/plan.json (and, for older setups, plan.json in the root).
+A repo can hold several trips: trips/<name>/plan.json.
 CLI:   python scripts/plan.py check [path]      # validate every plan, or one; exit 1 on errors
        python scripts/plan.py summary [path]    # check + dated walk of every branch
 Edits: from plan import *  (see AGENTS.md). With several trips, pass the path to load() and save(),
@@ -20,8 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def plan_files():
-    files = [ROOT / 'plan.json', *sorted((ROOT / 'trips').glob('*/plan.json'))]
-    return [f for f in files if f.exists()]
+    return sorted((ROOT / 'trips').glob('*/plan.json'))
 
 
 def resolve(path=None):
@@ -235,7 +234,7 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'check'
     targets = [resolve(sys.argv[2])] if len(sys.argv) > 2 else plan_files()
     if not targets:
-        raise SystemExit('No plan.json found (looked in the root and in trips/*/).')
+        raise SystemExit('No plan.json found in trips/*/.')
     failed = False
     for target in targets:
         print(f'== {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}')

@@ -21,7 +21,7 @@ If *Settings*, step 3 shows **Sign in with GitHub**:
 1. Press **Sign in with GitHub** and approve.
 2. Press **New**. The app creates a private repo for you with the starter files your AI agent needs, and starts syncing. Or press **Add existing**, install the app on a repo you already have, come back, and tap the repo.
 
-Your trips go in a `find-your-self/` folder of the repo, so the repo can hold other apps' data too. Repos that already have `trips/` in the root keep working as they are.
+Your trips go in a `find-your-self/` folder of the repo, so the repo can hold other apps' data too. The app only reads and writes that folder. Trips kept elsewhere in a repo, such as `trips/` or `plan.json` at the root, are not shown; move them into `find-your-self/trips/<name>/plan.json`.
 
 That is all. You can skip the steps below. Signed-in devices repeat the sign-in. Invite links and the token in *Copy for AI* do not apply (see the [friends guide](FRIENDS.md)); your agent uses your own GitHub login instead.
 
@@ -29,14 +29,14 @@ If you do not see the button, or you use another host, use a token as described 
 
 ## 1. Make a private repo from the template
 
-The folder [`data-template`](../data-template) in this repo is a ready-to-use data repo. It holds an example trip in `trips/example-trip/`, rules for AI agents, notes files for your decisions and a script that checks the plans. Each trip lives in its own folder, `trips/<name>/plan.json`.
+The folder [`data-template`](../data-template) in this repo holds the starter files for a data repo. They go in a `find-your-self/` folder of the repo. It holds an example trip in `trips/example-trip/`, rules for AI agents, notes files for your decisions and a script that checks the plans. Each trip lives in its own folder, `trips/<name>/plan.json`.
 
 With the GitHub command line (`gh`). On another host, make an empty private repo there and push to it the same way:
 
 ```
 git clone https://github.com/barton-muller/find-your-self
-mkdir my-trip-data
-cp -a find-your-self/data-template/. my-trip-data/
+mkdir -p my-trip-data/find-your-self
+cp -a find-your-self/data-template/. my-trip-data/find-your-self/
 cd my-trip-data
 git init -b main
 git add -A
@@ -44,7 +44,7 @@ git commit -m "Start trip data"
 gh repo create my-trip-data --private --source . --push
 ```
 
-Without the command line: create a new **private** repo on your host, then upload the contents of `data-template`. `CLAUDE.md` is only a pointer to `AGENTS.md`, so you can skip it.
+Without the command line: create a new **private** repo on your host, then upload the contents of `data-template` into a folder named `find-your-self`. `CLAUDE.md` is only a pointer to `AGENTS.md`, so you can skip it.
 
 **Keep it private.** `plan.json` holds your dates, places and booking notes. A public repo can be found and read by anyone. The repo also needs at least one commit (a README is enough) before the app can connect. The template itself is public and has no personal data in it, so it is safe to share. Your own data repo is not.
 
@@ -83,7 +83,7 @@ Press *Save and sync*. The app finds out which kind of host it is, checks the re
 
 **Hosts that work.** github.com, gitlab.com and codeberg.org are known. For any other server the app asks which API it speaks (GitLab, or Forgejo and Gitea). The server must allow web pages to call its API (GitHub, GitLab.com and Codeberg do; on your own server turn on CORS for the site). A copy of the app that you host yourself must also allow your server in its Content Security Policy: build it with `VITE_CSP_CONNECT="https://git.example.org"`. Invite links do not carry the server, so they are offered for GitHub repos only.
 
-**Several trips.** Each trip is saved in the repo as `trips/<name>/plan.json`, chosen when the trip is first synced. The trip list in step 1 also shows trips that are in the repo but not on this device yet. Tap one to download it. Use *New trip* to start another one. Renaming a trip in the app does not rename its folder.
+**Several trips.** Each trip is saved in the repo as `find-your-self/trips/<name>/plan.json`, chosen when the trip is first synced. The trip list in step 1 also shows trips that are in the repo but not on this device yet. Tap one to download it. Use *New trip* to start another one. Renaming a trip in the app does not rename its folder.
 
 **Before the first sync, name your trip.** The first sync saves the trip you have open into the repo. If the repo already has the example trip from the template, and your trip is the unchanged example, they match and nothing is duplicated.
 

@@ -2,7 +2,7 @@
 
 `CLAUDE.md` is a symlink to this file.
 
-This repo is the data for trips planned in the Go Find Yourself app (https://github.com/barton-muller/find-your-self). Each trip is `trips/<name>/plan.json` and is the single source of truth for that trip. (A `plan.json` in the root is an older single-trip layout and works the same way.) The app reads and writes these files on `main` through the GitHub Contents API.
+This repo is the data for trips planned in the Go Find Yourself app (https://github.com/barton-muller/find-your-self). Each trip is `trips/<name>/plan.json` and is the single source of truth for that trip. The app reads and writes these files on `main` through the GitHub Contents API.
 
 Read `DECISIONS.md` (preferences for every trip) and the `DECISIONS.md` inside the trip's folder first. They hold the traveller's preferences, constraints, route decisions and verified transport facts. Update them when a decision changes. Ask which trip is meant if it is not clear.
 

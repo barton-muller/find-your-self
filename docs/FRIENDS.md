@@ -10,7 +10,7 @@ You set up one private repo and one token. Then you send each person a link. Whe
 
 ## How it works
 
-- Each person gets their own branch in your repo, for example `u/maria`. A new branch starts from a branch called `template` if the repo has one (otherwise from the default branch). Keep `template` free of personal data: it should hold only the example trip, `AGENTS.md`, `scripts/plan.py` and empty notes files, like the [data template](../data-template). Their trips are saved there as `trips/<name>/plan.json`, so they don't overwrite each other's trips.
+- Each person gets their own branch in your repo, for example `u/maria`. A new branch starts from a branch called `template` if the repo has one (otherwise from the default branch). Keep `template` free of personal data: it should hold only the example trip, `AGENTS.md`, `scripts/plan.py` and empty notes files, like the [data template](../data-template), all inside a `find-your-self/` folder. Their trips are saved there as `find-your-self/trips/<name>/plan.json`, so they don't overwrite each other's trips.
 - The link contains the repo name, the token and the branch name. The part after the `#` in a link is never sent to any server, including GitHub Pages. It stays in the browser.
 - The app asks before it joins. It shows the repo and branch and says that anyone with the link can read and change the repo.
 

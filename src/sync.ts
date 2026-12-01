@@ -2,12 +2,17 @@ import { Conflict, storeFromUrl, type Store } from 'pages-storage/store';
 import { BRAND } from './brand';
 import type { Plan, SyncConfig } from './types';
 
+// Every file of this app sits in one folder of the repo, so one repo can serve several apps.
+export const FOLDER = `${BRAND.folder}/`;
+// A connection plus the repo path of one plan file.
+export type Target = SyncConfig & { path: string };
+
 // All talking to a git host goes through one store from pages-storage (GitHub, GitLab, Forgejo, Gitea, Codeberg). The store tells the
 // host from the repo address, reports errors in plain words (wrong token, repo not found, a host answering in a way it does not
 // understand), and commits through each host's own API. This file only knows trips: which file, how to merge two plans.
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (!!c.token || !!c.viaGitHub) && /^[^/]+(\/[^/]+)+$/.test(c.repo) && !!c.path && (!c.server || /^https:\/\/[^/]+/.test(c.server));
+  !!c && (!!c.token || !!c.viaGitHub) && /^[^/]+(\/[^/]+)+$/.test(c.repo) && (!c.server || /^https:\/\/[^/]+/.test(c.server));
 
 // The address of the repo as people copy it for git clone. GitHub when there is no server.
 export const repoUrl = (c: SyncConfig) => `${c.server ?? 'https://github.com'}/${c.repo}`;
@@ -27,7 +32,7 @@ function storeFor(c: SyncConfig): Promise<Store> {
 
 const readPlan = async (store: Store, id: string) => JSON.parse(await store.read(id)) as Plan;
 
-export async function fetchRemote(c: SyncConfig): Promise<{ plan: Plan; sha: string } | null> {
+export async function fetchRemote(c: Target): Promise<{ plan: Plan; sha: string } | null> {
   const store = await storeFor(c);
   const id = (await store.fetch()).files[c.path];
   return id ? { plan: await readPlan(store, id), sha: id } : null;
@@ -72,7 +77,7 @@ export const samePlan = (a: Plan, b: Plan) => JSON.stringify(a) === JSON.stringi
 const MESSAGE = 'Update trip plan';
 const json = (p: Plan) => JSON.stringify(p, null, 1);
 
-export async function syncPlan(c: SyncConfig, local: Plan): Promise<Plan> {
+export async function syncPlan(c: Target, local: Plan): Promise<Plan> {
   const store = await storeFor(c);
   for (let attempt = 0; ; attempt++) {
     let snap = await store.fetch();
@@ -107,27 +112,14 @@ export async function syncPlan(c: SyncConfig, local: Plan): Promise<Plan> {
 
 export interface RemoteTrip { name: string; path: string }
 
-// Where this app keeps its files in a repo: the root for repos that already have trips there (older setups), else a folder named after the app.
-export async function detectDir(c: SyncConfig): Promise<string> {
-  const files = Object.keys((await (await storeFor(c)).fetch()).files);
-  const folder = `${BRAND.folder}/`;
-  if (files.some((p) => p.startsWith(`${folder}trips/`) || p === `${folder}plan.json`)) return folder; // the app's own folder wins over a stray root copy
-  const legacy = files.some((p) => p === 'plan.json' || p.startsWith('trips/'));
-  return legacy ? '' : folder;
-}
-
-// Trips in the repo: every folder under trips/ that holds a plan.json, plus a plan.json in the app's root. Paths are relative to the app's folder.
+// Trips in the repo: every folder under find-your-self/trips/ that holds a plan.json. Paths are relative to the app's folder.
 export async function listRemoteTrips(c: SyncConfig): Promise<RemoteTrip[]> {
-  const dir = c.dir ?? '';
   const out: RemoteTrip[] = [];
   for (const p of Object.keys((await (await storeFor(c)).fetch()).files)) {
-    if (!p.startsWith(dir)) continue;
-    const rel = p.slice(dir.length);
-    if (rel === 'plan.json') out.unshift({ name: 'Main trip', path: rel });
-    else {
-      const m = rel.match(/^trips\/([^/]+)\/plan\.json$/);
-      if (m) out.push({ name: m[1]!, path: rel });
-    }
+    if (!p.startsWith(FOLDER)) continue;
+    const rel = p.slice(FOLDER.length);
+    const m = rel.match(/^trips\/([^/]+)\/plan\.json$/);
+    if (m) out.push({ name: m[1]!, path: rel });
   }
   return out;
 }

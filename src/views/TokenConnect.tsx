@@ -25,7 +25,7 @@ export function TokenConnect({ cfg, onSave, children }: { cfg: SyncConfig | null
       const repo = address.pathname.replace(/\/+$/, '').replace(/\.git$/, '').replace(/^\//, '');
       const github = address.hostname === 'github.com' || address.hostname === 'www.github.com';
       const secret = token.trim() || decodeURIComponent(address.password || address.username);
-      onSave({ token: secret, repo, server: github ? undefined : address.origin, path: cfg?.path ?? 'plan.json', branch: store.branch ?? info.defaultBranch, dir: cfg?.dir });
+      onSave({ token: secret, repo, server: github ? undefined : address.origin, branch: store.branch ?? info.defaultBranch });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {

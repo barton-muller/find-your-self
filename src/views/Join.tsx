@@ -27,7 +27,7 @@ export function Join({ data }: { data: string }) {
   }
   const accept = () => {
     joined.current = true;
-    saveCfg({ repo: inv.repo, token: inv.token, branch: inv.branch, path: 'plan.json' });
+    saveCfg({ repo: inv.repo, token: inv.token, branch: inv.branch });
     leave('#/settings');
   };
   return (

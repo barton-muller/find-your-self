@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffDays } from '../dates';
 import { overviewCount, planPts, prefetchOverview } from '../tiles';
-import { configured, listRemoteTrips, type RemoteTrip } from '../sync';
+import { configured, FOLDER, listRemoteTrips, type RemoteTrip } from '../sync';
 import { prettyName, slug, uniquePath } from '../trips';
 import { inviteCode, makeInviteLink, parseInvite } from '../invite';
 import { aiBrief } from '../aiBrief';
@@ -89,7 +89,7 @@ export function Settings() {
     if (!configured(cfg) || !cfg.viaGitHub) return;
     setHistMsg('Loading…');
     try {
-      setVersions(await history(cfg.repo, `${cfg.dir ?? ''}${tripPath}`, cfg.branch));
+      setVersions(await history(cfg.repo, `${FOLDER}${tripPath}`, cfg.branch));
       setHistMsg('');
     } catch (e) {
       setHistMsg(String((e as Error).message ?? e));
@@ -99,7 +99,7 @@ export function Settings() {
     if (!configured(cfg) || !confirm(`Go back to the version from ${fmtWhen(v.date)}? Your current plan is replaced, and your other devices follow.`)) return;
     setHistMsg('Restoring…');
     try {
-      const text = await readAt(cfg.repo, `${cfg.dir ?? ''}${tripPath}`, v.sha);
+      const text = await readAt(cfg.repo, `${FOLDER}${tripPath}`, v.sha);
       const old = text ? (JSON.parse(text) as Plan) : null;
       if (!old || old.v !== 1 || !old.stops || !old.legs) throw new Error('That version could not be read.');
       replacePlan(restorePlan(plan, old));
@@ -114,7 +114,7 @@ export function Settings() {
     try {
       const r = await createDataRepo();
       if (!r.ready) { setRepoMsg(`Created ${r.full}, but the app cannot reach it yet. Tap Add existing and select it.`); loadRepos(); return; }
-      await chooseRepo(r.full, r.branch, `${BRAND.folder}/`);
+      await chooseRepo(r.full, r.branch);
       setRepoMsg('');
       // the plan syncs first; the starter files for an AI agent follow in the background
       setAiMsg('Adding the starter files for your AI agent…');
@@ -264,7 +264,7 @@ export function Settings() {
             </p>
             <div className="actgrid">
               <button className="ibtn" onClick={syncNow}><Icon name="sync" size={18} /> Sync now</button>
-              <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: cfg.viaGitHub ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, dir: cfg.dir, server: cfg.server })}>
+              <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: cfg.viaGitHub ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, server: cfg.server })}>
                 <Icon name="sparkle" size={18} /> Copy for AI
               </button>
               {cfg.viaGitHub ? (

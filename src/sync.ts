@@ -110,8 +110,10 @@ export interface RemoteTrip { name: string; path: string }
 // Where this app keeps its files in a repo: the root for repos that already have trips there (older setups), else a folder named after the app.
 export async function detectDir(c: SyncConfig): Promise<string> {
   const files = Object.keys((await (await storeFor(c)).fetch()).files);
+  const folder = `${BRAND.folder}/`;
+  if (files.some((p) => p.startsWith(`${folder}trips/`) || p === `${folder}plan.json`)) return folder; // the app's own folder wins over a stray root copy
   const legacy = files.some((p) => p === 'plan.json' || p.startsWith('trips/'));
-  return legacy ? '' : `${BRAND.folder}/`;
+  return legacy ? '' : folder;
 }
 
 // Trips in the repo: every folder under trips/ that holds a plan.json, plus a plan.json in the app's root. Paths are relative to the app's folder.

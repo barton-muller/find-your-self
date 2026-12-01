@@ -62,6 +62,13 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
     assert.equal((await fetchRemote(cfg)).plan.stops.c.name, 'Saigon');
   });
 
+  await test(`${id}: the app folder wins over a stray plan at the repo root`, async () => {
+    const { server, cfg } = setup('main');
+    server.seed({ 'README.md': 'x', 'trips/example-trip/plan.json': json(plan()), 'find-your-self/trips/t1/plan.json': json(plan()) });
+    assert.equal(await detectDir(cfg), 'find-your-self/');
+    assert.deepEqual(await listRemoteTrips({ ...cfg, dir: 'find-your-self/' }), [{ name: 't1', path: 'trips/t1/plan.json' }]);
+  });
+
   await test(`${id}: nothing to write means no commit`, async () => {
     const { server, cfg } = setup('main');
     server.seed({ 'README.md': 'x' });

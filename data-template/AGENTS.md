@@ -30,7 +30,7 @@ save(p, orig, 'trips/example-trip/plan.json')
 - `stop`: `id` (same as its key), `name`, `lat`/`lng`, `nights`, `notes`, `days[]` (free text per day), `activeOut` (chosen outgoing leg at a fork), `country`, `accom`, `accomBooked`, `updatedAt`, `deleted`.
 - `leg`: `id`, `from`, `to`, `options[]`, `chosen` (option id), `updatedAt`, `deleted`. An option has `id`, `mode`, `duration`, `cost`, `notes`, `overnight`, `extraDays`, `booked`.
 - A stop with more than one live outgoing leg is a fork. `activeOut` picks one. A stop with more than one incoming leg is a merge. The same real place on two branches is two stops (own id, same name and coordinates). A stop cannot sit twice on one path.
-- Dates come from walking the active path: `arrive[next] = arrive + nights + chosen.extraDays`. An overnight leg uses the last night of the stop it leaves, so it adds no day.
+- Dates come from walking the active path: `arrive[next] = arrive + nights + chosen.extraDays`, plus one day when the chosen option is overnight. `nights` are hotel nights: the night on a train or bus belongs to the leg, not to the stop it leaves (3 hotel nights then an overnight train arrives on day 4).
 - Deletes are tombstones (`deleted: true`), never removals. The app merges per record and the newest `updatedAt` (epoch milliseconds) wins. Bump `updatedAt` to now on anything you change.
 - A live leg must not point at a deleted stop. The validator checks this.
 

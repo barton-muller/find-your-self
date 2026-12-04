@@ -3,7 +3,7 @@ import { countryOf } from '../cities';
 import { addDays, diffDays, fmtMonthName, fmtShortDate, todayStr } from '../dates';
 import { Icon, iconPath } from '../icons';
 import {
-  activeOutLeg, chosenOption, colorIndex, ins, lanes, legExtra, legOvernight, liveLegs, liveStops, outs, schedule,
+  chosenOption, colorIndex, ins, lanes, legExtra, legOvernight, liveLegs, liveStops, outs, schedule,
 } from '../model';
 import { go } from '../nav';
 import { useStore } from '../store';
@@ -173,9 +173,7 @@ export function Timeline() {
   // geometry per stop
   const geo = (id: string) => {
     const st = plan.stops[id];
-    const al = activeOutLeg(plan, id);
-    const ov = !!al && legOvernight(al) && st.nights > 0;
-    const hotel = st.nights - (ov ? 1 : 0);
+    const hotel = st.nights;
     const dots = Math.max(hotel, 1);
     const a = s.arrive[id];
     return { st, hotel, dots, a, lastDay: a + dots - 1, hollow: hotel === 0 };

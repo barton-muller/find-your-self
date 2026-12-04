@@ -72,7 +72,7 @@ Vite, React 19 and TypeScript, with no UI library. It is a static site. The trip
 npm install
 npm run dev        # local server
 npm run build      # type-check and build into dist/
-npm run test:sync  # the trip sync against fake GitHub, GitLab and Forgejo servers
+npm test           # sync against fake GitHub, GitLab and Forgejo servers, and the date maths (npm run test:sync, npm run test:model)
 ```
 
 Where things are:

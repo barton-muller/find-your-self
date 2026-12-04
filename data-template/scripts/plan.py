@@ -153,7 +153,7 @@ def walk(p, force=None):
         a = force.get(cur) or s.get('activeOut')
         l = next((x for x in ls if x['id'] == a), ls[0])
         o = next((x for x in l['options'] if x['id'] == l.get('chosen')), None)
-        t += dt.timedelta(days=s['nights'] + (o['extraDays'] if o else 0))
+        t += dt.timedelta(days=s['nights'] + ((o['extraDays'] + (1 if o['overnight'] else 0)) if o else 0))
         cur = l['to']
     return rows, t
 

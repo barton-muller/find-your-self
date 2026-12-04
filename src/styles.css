@@ -71,6 +71,12 @@ button.big { width: 100%; padding: 14px; border-style: dashed; color: var(--acce
 .legrow .line { width: 3px; height: 26px; background: var(--cc, var(--accent)); opacity: .6; margin-right: 8px; border-radius: 2px; }
 .legrow .go { cursor: pointer; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; min-width: 0; }
 .legrow .ins { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); border-style: dashed; }
+.legrow.night .line { height: 56px; background: var(--fork); opacity: .75; }
+.legrow .nt { flex-wrap: wrap; gap: 8px 10px; padding: 9px 12px; min-height: 52px; border-radius: 14px; border: 1px solid var(--fork); background: color-mix(in srgb, var(--fork) 16%, var(--card)); }
+.nt-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--fork); background: color-mix(in srgb, var(--fork) 22%, transparent); }
+.nt-body { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.nt-body b { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.nt-body small { color: var(--muted); font-size: 12.5px; }
 .pill { font-size: 13px; background: var(--accent-soft); color: var(--ink); padding: 3px 10px; border-radius: 99px; }
 .pill.alt { background: var(--line); color: var(--muted); }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }

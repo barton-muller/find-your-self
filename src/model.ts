@@ -13,8 +13,9 @@ export const ins = (p: Plan, id: string) => liveLegs(p).filter((l) => l.to === i
 
 export const chosenOption = (l: Leg): TransportOption | null =>
   l.options.find((o) => o.id === l.chosen) ?? l.options[0] ?? null;
-export const legExtra = (l: Leg) => chosenOption(l)?.extraDays ?? 0;
 export const legOvernight = (l: Leg) => !!chosenOption(l)?.overnight;
+// Days between leaving the origin stop and arriving at the next one, beyond the origin's nights: an overnight ride is its own night.
+export const legExtra = (l: Leg) => (chosenOption(l)?.extraDays ?? 0) + (legOvernight(l) ? 1 : 0);
 
 export const activeOutLeg = (p: Plan, id: string): Leg | null => {
   const o = outs(p, id);
@@ -312,11 +313,8 @@ export const colorIndex = (p: Plan, s: Schedule): Record<string, number> => {
   return idx;
 };
 
-export const hotelNights = (p: Plan, s: Schedule, id: string): number => {
-  const st = p.stops[id];
-  const l = activeOutLeg(p, id);
-  return Math.max(0, st.nights - (l && legOvernight(l) && s.activeLegs.has(l.id) ? 1 : 0));
-};
+// Nights are hotel nights: a night spent on a train or bus is not counted in the stop's nights.
+export const hotelNights = (p: Plan, _s: Schedule, id: string): number => Math.max(0, p.stops[id].nights);
 
 export interface CheckItem {
   key: string;

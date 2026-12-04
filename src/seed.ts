@@ -24,7 +24,7 @@ export const seedPlan = (): Plan => {
     legs[id] = { id, from, to, options, chosen: options[chosen]?.id ?? null, updatedAt: t };
   };
 
-  stop('bkk', 'Bangkok', 2, {
+  stop('bkk', 'Bangkok', 1, {
     notes: 'Example trip. Tap any stop to edit it, or reset it in Settings.',
     accom: 'Guesthouse near the river', accomBooked: true,
     days: ['Arrive, street food in Chinatown', 'Grand Palace early, river boat in the afternoon'],
@@ -39,8 +39,8 @@ export const seedPlan = (): Plan => {
     days: ['Alms giving at dawn, night market', 'Kuang Si waterfalls', ''],
   });
   stop('vv', 'Vang Vieng', 2, { days: ['Tubing', 'Viewpoint hike and blue lagoon'] });
-  stop('nk', 'Nong Khiaw', 2, { notes: 'Quiet river town. Boat to Muang Ngoi for a day.' });
-  stop('vte', 'Vientiane', 2, { notes: 'Fork: three ways back to Bangkok. They arrive on different days, but the trip carries on from the route you pick.' });
+  stop('nk', 'Nong Khiaw', 1, { notes: 'Quiet river town. Boat to Muang Ngoi for a day.' });
+  stop('vte', 'Vientiane', 1, { notes: 'Fork: three ways back to Bangkok. They arrive on different days, but the trip carries on from the route you pick.' });
   stop('udn', 'Udon Thani', 2, { notes: 'Cross the border at Nong Khai.' });
   stop('kkc', 'Khon Kaen', 2);
   stop('ayu', 'Ayutthaya', 2, { days: ['Temples by bike', 'Boat on the river'] });

@@ -8,7 +8,7 @@ import {
 import { go } from '../nav';
 import { ssGet, ssSet } from '../storage';
 import { useStore } from '../store';
-import { LegSummary, Stepper } from '../ui';
+import { LegSummary, modeIcon, Stepper } from '../ui';
 import { Today } from './Today';
 import { WxIcon } from './WxIcon';
 import { locKey, useWeather, wxEnabled, wxLabel, type WxReq } from '../dayWeather';
@@ -120,7 +120,6 @@ export function PlanView() {
                   </h3>
                   <div className="sub">
                     {fmtDate(arrive)} → {fmtDate(depart)}
-                    {hn !== st.nights && <span> · {hn} hotel</span>}
                   </div>
                 </div>
                 <span className="wxstrip">
@@ -165,23 +164,39 @@ export function PlanView() {
                 </div>
               )}
             </section>
-            {aLeg && (
-              <div className="legrow" style={col(ci[id])}>
-                <span className="line" />
-                <span className="go" onClick={() => go({ view: 'place', id })}>
-                  <span className="pill"><LegSummary leg={aLeg} /></span>
-                  {aLeg.options.length > 1 && <span className="pill alt">{aLeg.options.length} options</span>}
-                  {chosenOption(aLeg) && (
-                    <button className={`bk ${chosenOption(aLeg)!.booked ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); update((d) => toggleLegBooked(d, aLeg.id)); }}>
-                      <Icon name="check" size={12} /> {chosenOption(aLeg)!.booked ? 'booked' : 'to book'}
-                    </button>
-                  )}
-                </span>
-                <button className="ins" aria-label="insert stop between" title="Insert stop between" onClick={() => update((d) => openNew(insertOnLeg(d, aLeg.id)))}>
-                  <Icon name="plus" size={16} />
+            {aLeg && (() => {
+              const o = chosenOption(aLeg);
+              const night = !!o?.overnight;
+              const booked = o && (
+                <button className={`bk ${o.booked ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); update((d) => toggleLegBooked(d, aLeg.id)); }}>
+                  <Icon name="check" size={12} /> {o.booked ? 'booked' : 'to book'}
                 </button>
-              </div>
-            )}
+              );
+              return (
+                <div className={`legrow ${night ? 'night' : ''}`} style={col(ci[id])}>
+                  <span className="line" />
+                  {night && o ? (
+                    <span className="go nt" onClick={() => go({ view: 'place', id })}>
+                      <span className="nt-icon"><Icon name="moon" size={20} /></span>
+                      <span className="nt-body">
+                        <b><Icon name={modeIcon(o.mode)} size={15} /> {o.mode || 'Overnight travel'}</b>
+                        <small>Night of {fmtDate(depart)}{o.duration && ` · ${o.duration}`}{aLeg.options.length > 1 && ` · ${aLeg.options.length} options`}</small>
+                      </span>
+                      {booked}
+                    </span>
+                  ) : (
+                    <span className="go" onClick={() => go({ view: 'place', id })}>
+                      <span className="pill"><LegSummary leg={aLeg} /></span>
+                      {aLeg.options.length > 1 && <span className="pill alt">{aLeg.options.length} options</span>}
+                      {booked}
+                    </span>
+                  )}
+                  <button className="ins" aria-label="insert stop between" title="Insert stop between" onClick={() => update((d) => openNew(insertOnLeg(d, aLeg.id)))}>
+                    <Icon name="plus" size={16} />
+                  </button>
+                </div>
+              );
+            })()}
           </Fragment>
         );
       })}

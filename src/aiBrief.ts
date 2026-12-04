@@ -30,7 +30,7 @@ Plan format (if AGENTS.md is missing):
 - plan: v:1, start, end (YYYY-MM-DD), startId, stops{}, legs{}, todos{}, metaUpdatedAt.
 - stop: id (same as its key), name, lat, lng, nights, notes, days[] (free text per day), activeOut (the chosen outgoing leg at a fork), updatedAt, deleted.
 - leg: id, from, to, options[] (id, mode, duration, cost, notes, overnight, extraDays, booked), chosen (option id), updatedAt, deleted.
-- Dates come from walking the active path from startId: next arrival = arrival + nights + the chosen option's extraDays. A stop with several outgoing legs is a fork.
+- Dates come from walking the active path from startId: next arrival = arrival + nights + the chosen option's extraDays, plus one more day when the chosen option is overnight (nights are hotel nights; the night on the train or bus is not counted in them). A stop with several outgoing legs is a fork.
 - Never remove records. Set deleted: true. Set updatedAt to the current time in milliseconds on every record you change. The app merges per record and the newest updatedAt wins.
 
 More: README ${BRAND.repo}#readme

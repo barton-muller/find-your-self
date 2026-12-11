@@ -46,7 +46,7 @@ const P: Record<IconName, string> = {
   book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 1 2-2h13',
   calendar: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
   upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
-  copy: 'M8 8h11v12H8zM5 16V4h11',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z',
@@ -88,8 +88,8 @@ export function GithubMark({ size = 20 }: { size?: number }) {
 // Two folders with equilibrium arrows between them: "change repo". Wider than the 24px icons.
 export function SwapIcon({ height = 26 }: { height?: number }) {
   return (
-    <svg viewBox="0 0 44 24" height={height} width={(height * 44) / 24} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H12a1 1 0 0 1 1 1V17H2zM31 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H41a1 1 0 0 1 1 1V17H31zM16 10h12M28 10l-3-3M28 15H16M16 15l3 3" />
+    <svg viewBox="0 0 48 24" height={height} width={(height * 48) / 24} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H11a1 1 0 0 1 1 1V17H1zM36 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H46a1 1 0 0 1 1 1V17H36zM18 10h12M30 10l-3-3M30 15H18M18 15l3 3" />
     </svg>
   );
 }

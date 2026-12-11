@@ -268,7 +268,7 @@ export function Settings() {
             <div className="actgrid">
               <button className="ibtn" onClick={syncNow}><Icon name="sync" size={18} /> Sync now</button>
               <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: providerOf(cfg) ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, server: cfg.server })}>
-                <Icon name="send" size={18} /> Copy for AI
+                <Icon name="copy" size={18} /> Copy for AI
               </button>
               {providerOf(cfg) ? (
                 <>

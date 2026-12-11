@@ -27,25 +27,23 @@ Data kept by web apps that use GitHub as their storage. Each app keeps its files
 - \`${BRAND.folder}/\`: trips for ${BRAND.name} (${BRAND.repo}). AI agents: read \`${BRAND.folder}/AGENTS.md\` first.
 `;
 
-export interface NewRepo extends RepoChoice { ready: boolean }
+// One repo for all apps: each app keeps its own folder in it.
+export const DATA_REPO = 'app-data';
+export interface NewRepo extends RepoChoice { ready: boolean; existing: boolean }
 
-// Creates a private repo. ready is false when GitHub made the repo but the app cannot reach it yet.
+// Uses the person's app-data repo when the app can see it, otherwise creates it (private).
+// ready is false when the repo was made but the app cannot reach it yet.
 // The starter files are not written here: call pushStarterFiles afterwards, in the background (GitHub only).
 export async function createDataRepo(): Promise<NewRepo> {
-  let made: RepoChoice | null = null;
-  for (let n = 1; n <= 5 && !made; n++) {
-    const name = n === 1 ? `${BRAND.folder}-data` : `${BRAND.folder}-data-${n}`;
-    try {
-      made = await createRepo(name, `Data for ${BRAND.name}`);
-    } catch (e) {
-      if (!/already exists/.test(String((e as Error).message))) throw e;
-    }
-  }
-  if (!made) throw new Error('Could not find a free repo name. Create one on github.com and add it with "Add existing".');
-  const ready = (await listRepos()).some((r) => r.full === made!.full);
-  return { ...made, ready };
+  const have = (await listRepos()).find((r) => r.full.split('/').pop() === DATA_REPO);
+  if (have) return { ...have, ready: true, existing: true };
+  const made = await createRepo(DATA_REPO, 'Data for apps built on git-as-backend').catch((e: Error) => {
+    throw new Error(/already exists/.test(e.message) ? `You already have a repo called ${DATA_REPO}, but this app cannot reach it yet. Add it with "Add existing".` : e.message);
+  });
+  const ready = (await listRepos()).some((r) => r.id === made.id);
+  return { ...made, ready, existing: false };
 }
 
-// Adds the starter files in one commit. A branch that moved in the meantime, for example from the first sync, is handled by the client.
-export const pushStarterFiles = (repo: string, branch: string) =>
-  writeMany(repo, { 'README.md': rootReadme(repo.split('/')[1]), ...templateFiles() }, { branch, message: `Add starter files for ${BRAND.name}` }).then(() => undefined);
+// Adds the starter files in one commit (the app's folder only when the repo is shared with other apps).
+export const pushStarterFiles = (repo: string, branch: string, existing = false) =>
+  writeMany(repo, { ...(existing ? {} : { 'README.md': rootReadme(repo.split('/')[1]) }), ...(existing ? Object.fromEntries(Object.entries(templateFiles()).filter(([k]) => k.startsWith(`${BRAND.folder}/`))) : templateFiles()) }, { branch, message: `Add starter files for ${BRAND.name}` }).then(() => undefined);

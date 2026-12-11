@@ -112,7 +112,7 @@ export function Settings() {
   };
   const makeRepo = async () => {
     setCreating(true);
-    setRepoMsg('Creating a private repo…');
+    setRepoMsg('Setting up your app-data repo…');
     try {
       const r = await createDataRepo();
       if (!r.ready) { setRepoMsg(`Created ${r.full}, but the app cannot reach it yet. Tap Add existing and select it.`); loadRepos(); return; }
@@ -121,7 +121,7 @@ export function Settings() {
       // the plan syncs first; the starter files for an AI agent follow in the background (GitHub only)
       if (r.provider !== 'github') return;
       setAiMsg('Adding the starter files for your AI agent…');
-      pushStarterFiles(r.full, r.branch)
+      pushStarterFiles(r.full, r.branch, r.existing)
         .then(() => { setAiMsg('Starter files added.'); window.setTimeout(() => setAiMsg(''), 4000); })
         .catch((e: Error) => setAiMsg(`Could not add the starter files: ${e.message}`));
     } catch (e) {

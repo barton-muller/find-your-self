@@ -14,7 +14,7 @@
   "dependencies": {
     "idb-keyval": "^6.3.0",
     "leaflet": "^1.9.4",
-    "pages-storage": "git+https://github.com/barton-muller/pages-storage.git#33d2555204bb4658bf799b009863bfc70918a18c",
+    "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#946cb6f7442a35cb6c573a39249ab3389cc15cac",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

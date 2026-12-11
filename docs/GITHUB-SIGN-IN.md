@@ -21,7 +21,7 @@ The relay keeps nothing: no database and no copy of any token. The secret lives 
 
 ## 1. Set up the relay and the GitHub App
 
-The relay and the GitHub App live in their own repo, because they are general and any app can share them: **[pages-storage](https://github.com/barton-muller/pages-storage)**. Its README has the full steps:
+The relay and the GitHub App live in their own repo, because they are general and any app can share them: **[git-as-backend](https://github.com/barton-muller/git-as-backend)**. Its README has the full steps:
 1. Make a GitHub App (the exact fields are listed there) and keep its Client ID and client secret. Give it the *Repository creation* permission too (read and write), or the **New** button cannot create a repo for people.
 2. Use the Deploy to Cloudflare button in its README. It copies the repo into your account and asks for the Client ID, the client secret and the allowed sites. The secret is stored as a Cloudflare secret, never in a repo.
 3. Set the GitHub App's Setup URL to `<relay address>/return`, and note the relay's address and the app's slug.

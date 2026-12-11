@@ -64,7 +64,7 @@ Because of that, copying it and adding your own features is the normal way to us
 
 ## For developers
 
-Vite, React 19 and TypeScript, with no UI library. It is a static site. The trip lives in IndexedDB and is saved to a git repo when sync is on. The code that talks to each git host (GitHub, GitLab, Forgejo, Gitea, Codeberg) is not in this repo: it is the shared host layer of [pages-storage](https://github.com/barton-muller/pages-storage), which keeps every host behaving the same and has its own test suite ([how](https://github.com/barton-muller/pages-storage/blob/main/docs/HOSTS.md)).
+Vite, React 19 and TypeScript, with no UI library. It is a static site. The trip lives in IndexedDB and is saved to a git repo when sync is on. The code that talks to each git host (GitHub, GitLab, Forgejo, Gitea, Codeberg) is not in this repo: it is the shared host layer of [git-as-backend](https://github.com/barton-muller/git-as-backend), which keeps every host behaving the same and has its own test suite ([how](https://github.com/barton-muller/git-as-backend/blob/main/docs/HOSTS.md)).
 
 [Fork the repo](https://github.com/barton-muller/find-your-self/fork), turn on GitHub Pages (*Settings, Pages, Source: GitHub Actions*), and every push to `main` publishes your own copy. Details, and what to check before many people use it: [Make your own copy](docs/MAKE-YOUR-OWN.md).
 

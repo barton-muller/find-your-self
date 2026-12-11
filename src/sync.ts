@@ -1,4 +1,4 @@
-import { Conflict, storeFromUrl, type Store } from 'pages-storage/store';
+import { Conflict, storeFromUrl, type Store } from 'git-as-backend/store';
 import { BRAND } from './brand';
 import type { Plan, SyncConfig } from './types';
 
@@ -7,7 +7,7 @@ export const FOLDER = `${BRAND.folder}/`;
 // A connection plus the repo path of one plan file.
 export type Target = SyncConfig & { path: string };
 
-// All talking to a git host goes through one store from pages-storage (GitHub, GitLab, Forgejo, Gitea, Codeberg). The store tells the
+// All talking to a git host goes through one store from git-as-backend (GitHub, GitLab, Forgejo, Gitea, Codeberg). The store tells the
 // host from the repo address, reports errors in plain words (wrong token, repo not found, a host answering in a way it does not
 // understand), and commits through each host's own API. This file only knows trips: which file, how to merge two plans.
 

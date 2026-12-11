@@ -1,8 +1,8 @@
 import { get, set, del } from 'idb-keyval';
-import { createClient, type AuthState, type RepoChoice } from 'pages-storage/client';
+import { createClient, type AuthState, type RepoChoice } from 'git-as-backend/client';
 import { BRAND } from './brand';
 
-// "Sign in with GitHub" with a GitHub App, done by the client in the pages-storage repo (client/ghstore.js):
+// "Sign in with GitHub" with a GitHub App, done by the client in the git-as-backend repo (client/ghstore.js):
 // PKCE, the swap through the relay for tokens, and renewal. This file only wires it to this app's storage and address.
 // After sign-in the app talks to api.github.com directly with the user's token.
 

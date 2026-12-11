@@ -1,4 +1,4 @@
-import { storeFromUrl } from 'pages-storage/store';
+import { storeFromUrl } from 'git-as-backend/store';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { repoUrl } from '../sync';

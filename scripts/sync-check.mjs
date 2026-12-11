@@ -1,14 +1,14 @@
-// Runs src/sync.ts (the trip sync) against a fake server of every git host from pages-storage, in Node: no browser, no network.
+// Runs src/sync.ts (the trip sync) against a fake server of every git host from git-as-backend, in Node: no browser, no network.
 //   npm run test:sync
 // It builds sync.ts with rolldown (it is a dependency of Vite), points fetch at the fake host, and runs the same trip scenarios on
-// GitHub, GitLab and Forgejo. A change to sync.ts, or to a host adapter in pages-storage, that breaks one host shows up here.
+// GitHub, GitLab and Forgejo. A change to sync.ts, or to a host adapter in git-as-backend, that breaks one host shows up here.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rolldown } from 'rolldown';
-import { fakes } from 'pages-storage/testing';
+import { fakes } from 'git-as-backend/testing';
 
 const dir = mkdtempSync(join(tmpdir(), 'sync-check-'));
 const bundle = await rolldown({ input: 'src/sync.ts', platform: 'node' });

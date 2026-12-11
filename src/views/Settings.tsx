@@ -9,7 +9,7 @@ import { createDataRepo, pushStarterFiles } from '../dataRepo';
 import { authAvailable, history, installUrl, listRepos, readAt, rememberReturn, type RepoChoice } from '../auth';
 import { restorePlan } from '../model';
 import { useStore } from '../store';
-import { Icon, type IconName } from '../icons';
+import { Icon, SwapIcon, type IconName } from '../icons';
 import { connectWithToken, TokenConnect } from './TokenConnect';
 import { SignIn } from './SignIn';
 import { copyText, weatherReport } from '../weather';
@@ -272,7 +272,7 @@ export function Settings() {
               </button>
               {providerOf(cfg) ? (
                 <>
-                  <button className="ibtn" onClick={() => saveCfg(null)}><Icon name="swap" size={18} /> Change repo</button>
+                  <button className="ibtn" aria-label="Change repo" title="Change repo" onClick={() => saveCfg(null)}><SwapIcon /></button>
                   <button className="ibtn danger" onClick={() => confirm('Sign out on this device? Your trips stay here.') && signOut()}><Icon name="signout" size={18} /> Sign out</button>
                 </>
               ) : cfg.server ? null : (

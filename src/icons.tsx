@@ -1,6 +1,6 @@
 export type IconName =
   | 'plane' | 'train' | 'bus' | 'boat' | 'car' | 'bike' | 'walk' | 'arrow' | 'moon'
-  | 'list' | 'map' | 'timeline' | 'settings' | 'check' | 'sync' | 'alert' | 'fork' | 'plus' | 'x' | 'cloud' | 'minus' | 'up' | 'down' | 'reorder' | 'undo' | 'redo' | 'locate' | 'todo' | 'bed' | 'download' | 'bolt' | 'fit' | 'sun' | 'rain' | 'flag' | 'pin' | 'branch' | 'help' | 'book' | 'calendar' | 'upload' | 'copy' | 'trash' | 'lock' | 'repo' | 'archive' | 'link' | 'sparkle' | 'bookopen' | 'right' | 'signout' | 'swap' | 'send';
+  | 'list' | 'map' | 'timeline' | 'settings' | 'check' | 'sync' | 'alert' | 'fork' | 'plus' | 'x' | 'cloud' | 'minus' | 'up' | 'down' | 'reorder' | 'undo' | 'redo' | 'locate' | 'todo' | 'bed' | 'download' | 'bolt' | 'fit' | 'sun' | 'rain' | 'flag' | 'pin' | 'branch' | 'help' | 'book' | 'calendar' | 'upload' | 'copy' | 'trash' | 'lock' | 'repo' | 'archive' | 'link' | 'sparkle' | 'bookopen' | 'right' | 'signout' | 'send';
 
 const P: Record<IconName, string> = {
   plane: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z',
@@ -31,7 +31,6 @@ const P: Record<IconName, string> = {
   check: 'M5 12l5 5L20 7',
   sync: 'M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18.5 2v4h-4M5.5 22v-4h4',
   signout: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3',
-  swap: 'M2 5.5a1 1 0 0 1 1-1h3l1 1h3a1 1 0 0 1 1 1V10H2zM14 14.5a1 1 0 0 1 1-1h3l1 1h3a1 1 0 0 1 1 1V19H14zM13 7h5a3 3 0 0 1 3 3M16 5l-3 2 3 2M11 17H6a3 3 0 0 1-3-3M8 19l3-2-3-2',
   send: 'M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4z',
   alert: 'M12 4 22 21H2zM12 10v5M12 18h.01',
   fork: 'M12 21v-7M12 14 6 6M12 14l6-8M4 4h4M16 4h4',
@@ -82,6 +81,15 @@ export function GithubMark({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  );
+}
+
+// Two folders with equilibrium arrows between them: "change repo". Wider than the 24px icons.
+export function SwapIcon({ height = 26 }: { height?: number }) {
+  return (
+    <svg viewBox="0 0 44 24" height={height} width={(height * 44) / 24} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H12a1 1 0 0 1 1 1V17H2zM31 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H41a1 1 0 0 1 1 1V17H31zM16 10h12M28 10l-3-3M28 15H16M16 15l3 3" />
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 export type IconName =
   | 'plane' | 'train' | 'bus' | 'boat' | 'car' | 'bike' | 'walk' | 'arrow' | 'moon'
-  | 'list' | 'map' | 'timeline' | 'settings' | 'check' | 'sync' | 'alert' | 'fork' | 'plus' | 'x' | 'cloud' | 'minus' | 'up' | 'down' | 'reorder' | 'undo' | 'redo' | 'locate' | 'todo' | 'bed' | 'download' | 'bolt' | 'fit' | 'sun' | 'rain' | 'flag' | 'pin' | 'branch' | 'help' | 'book' | 'calendar' | 'upload' | 'copy' | 'trash' | 'lock' | 'repo' | 'archive' | 'link' | 'sparkle' | 'bookopen' | 'right';
+  | 'list' | 'map' | 'timeline' | 'settings' | 'check' | 'sync' | 'alert' | 'fork' | 'plus' | 'x' | 'cloud' | 'minus' | 'up' | 'down' | 'reorder' | 'undo' | 'redo' | 'locate' | 'todo' | 'bed' | 'download' | 'bolt' | 'fit' | 'sun' | 'rain' | 'flag' | 'pin' | 'branch' | 'help' | 'book' | 'calendar' | 'upload' | 'copy' | 'trash' | 'lock' | 'repo' | 'archive' | 'link' | 'sparkle' | 'bookopen' | 'right' | 'signout' | 'swap' | 'send';
 
 const P: Record<IconName, string> = {
   plane: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z',
@@ -29,7 +29,10 @@ const P: Record<IconName, string> = {
   right: 'M9 6l6 6-6 6',
   reorder: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   check: 'M5 12l5 5L20 7',
-  sync: 'M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M18 2v4h-4M6 22v-4h4',
+  sync: 'M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18.5 2v4h-4M5.5 22v-4h4',
+  signout: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3',
+  swap: 'M2 5.5a1 1 0 0 1 1-1h3l1 1h3a1 1 0 0 1 1 1V10H2zM14 14.5a1 1 0 0 1 1-1h3l1 1h3a1 1 0 0 1 1 1V19H14zM13 7h5a3 3 0 0 1 3 3M16 5l-3 2 3 2M11 17H6a3 3 0 0 1-3-3M8 19l3-2-3-2',
+  send: 'M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4z',
   alert: 'M12 4 22 21H2zM12 10v5M12 18h.01',
   fork: 'M12 21v-7M12 14 6 6M12 14l6-8M4 4h4M16 4h4',
   plus: 'M12 5v14M5 12h14',

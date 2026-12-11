@@ -268,12 +268,12 @@ export function Settings() {
             <div className="actgrid">
               <button className="ibtn" onClick={syncNow}><Icon name="sync" size={18} /> Sync now</button>
               <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: providerOf(cfg) ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, server: cfg.server })}>
-                <Icon name="sparkle" size={18} /> Copy for AI
+                <Icon name="send" size={18} /> Copy for AI
               </button>
               {providerOf(cfg) ? (
                 <>
-                  <button className="ibtn" onClick={() => saveCfg(null)}><Icon name="repo" size={18} /> Choose another repo</button>
-                  <button className="ibtn danger" onClick={() => confirm('Sign out on this device? Your trips stay here.') && signOut()}><Icon name="x" size={18} /> Sign out</button>
+                  <button className="ibtn" onClick={() => saveCfg(null)}><Icon name="swap" size={18} /> Change repo</button>
+                  <button className="ibtn danger" onClick={() => confirm('Sign out on this device? Your trips stay here.') && signOut()}><Icon name="signout" size={18} /> Sign out</button>
                 </>
               ) : cfg.server ? null : (
                 <button className="ibtn wide" onClick={() => copyLink(makeInviteLink({ repo: cfg.repo, token: cfg.token, branch: cfg.branch }), 'Link copied. Open it on your other device and press Join.')}>
@@ -303,7 +303,7 @@ export function Settings() {
             {!providerOf(cfg) && <details className="adv">
               <summary>Change connection</summary>
               <TokenConnect cfg={cfg} onSave={saveCfg}>
-                <button className="ibtn danger" onClick={() => saveCfg(null)}><Icon name="x" size={18} /> Disconnect</button>
+                <button className="ibtn danger" onClick={() => saveCfg(null)}><Icon name="signout" size={18} /> Disconnect</button>
               </TokenConnect>
             </details>}
           </>
@@ -327,7 +327,7 @@ export function Settings() {
                 <div className="actgrid">
                   {installUrl() && <a className="btnlink ibtn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Icon name="plus" size={18} /> Add existing</a>}
                   <button className="ibtn" disabled={creating} onClick={makeRepo}><Icon name="plus" size={18} /> New</button>
-                  <button className="ibtn wide danger" onClick={signOut}><Icon name="x" size={18} /> Sign out</button>
+                  <button className="ibtn wide danger" onClick={signOut}><Icon name="signout" size={18} /> Sign out</button>
                 </div>
               </>
             )}

@@ -8,24 +8,26 @@ This is optional. Without it, your trip lives in the browser on one device. With
 
 Your trips never go through a server of ours. The app talks straight to your git host.
 
-There are two ways to connect: **sign in with GitHub** (if the site you use has it turned on, which is the easiest), or an **access token** you make yourself, which works with any supported host. Both end the same way: the app saves your trips to a repo.
+There are two ways to connect: **sign in with GitHub, GitLab or Codeberg** (if the site you use has it turned on, which is the easiest), or an **access token** you make yourself, which works with any supported host. Both end the same way: the app saves your trips to a repo.
 
 ## What you need
 
 - A free account on a git host: GitHub, GitLab, Codeberg, or a Forgejo or Gitea server.
 - Ten minutes.
 
-## Easiest: sign in with GitHub
+## Easiest: sign in
 
-If *Settings*, step 3 shows **Sign in with GitHub**:
-1. Press **Sign in with GitHub** and approve.
-2. Press **New**. The app creates a private repo for you with the starter files your AI agent needs, and starts syncing. Or press **Add existing**, install the app on a repo you already have, come back, and tap the repo.
+If *Settings*, step 3 shows **Sign in with GitHub**, **GitLab** and **Codeberg**:
+1. Press the one you use and approve.
+2. Tap a repo from the list, or press **New**. **New** uses your private repo called `app-data` if you have one, otherwise it creates it. One repo can hold the data of several apps, each in its own folder, but you can pick any repo you like. On GitHub the starter files for your AI agent are added too. On GitHub, **Add existing** installs the app on a repo you already have; come back and tap it.
+
+GitHub lets you choose exactly which repos the app may use. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo instead.
 
 Your trips go in a `find-your-self/` folder of the repo, so the repo can hold other apps' data too. The app only reads and writes that folder. Trips kept elsewhere in a repo, such as `trips/` or `plan.json` at the root, are not shown; move them into `find-your-self/trips/<name>/plan.json`.
 
 That is all. You can skip the steps below. Signed-in devices repeat the sign-in. Invite links and the token in *Copy for AI* do not apply (see the [friends guide](FRIENDS.md)); your agent uses your own GitHub login instead.
 
-If you do not see the button, or you use another host, use a token as described next.
+If you do not see the buttons, or you use another host, use **Sign in with access token** as described next.
 
 ## 1. Make a private repo from the template
 

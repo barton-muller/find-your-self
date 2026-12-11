@@ -17,5 +17,7 @@ export const BRAND = {
     clientId: (import.meta.env?.VITE_GH_CLIENT_ID as string | undefined) || 'Iv23li69aGBxYokv1i8f', // GitHub App client ID
     relay: (import.meta.env?.VITE_GH_RELAY as string | undefined) || 'https://pages-storage-active.barton-fna.workers.dev', // any Worker address works; set VITE_GH_RELAY to use another
     appSlug: (import.meta.env?.VITE_GH_APP_SLUG as string | undefined) || 'pages-storage-bm', // GitHub App name in its URL: github.com/apps/<slug>
+    gitlab: 'ffcb956a1702528e0e6c21af6a4d744822ad3d4ff91677bb9919436dec61a263', // public OAuth app IDs for GitLab and Codeberg, no secret; empty turns the button off
+    codeberg: '9eaa1081-32a6-4969-8ffd-c4e69daa65e2',
   },
 } as const;

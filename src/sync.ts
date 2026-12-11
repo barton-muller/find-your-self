@@ -11,8 +11,11 @@ export type Target = SyncConfig & { path: string };
 // host from the repo address, reports errors in plain words (wrong token, repo not found, a host answering in a way it does not
 // understand), and commits through each host's own API. This file only knows trips: which file, how to merge two plans.
 
+// The sign-in a connection uses, or undefined for a pasted token.
+export const providerOf = (c: SyncConfig | null) => c?.provider ?? (c?.viaGitHub ? 'github' as const : undefined);
+
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (!!c.token || !!c.viaGitHub) && /^[^/]+(\/[^/]+)+$/.test(c.repo) && (!c.server || /^https:\/\/[^/]+/.test(c.server));
+  !!c && (!!c.token || !!providerOf(c)) && /^[^/]+(\/[^/]+)+$/.test(c.repo) && (!c.server || /^https:\/\/[^/]+/.test(c.server));
 
 // The address of the repo as people copy it for git clone. GitHub when there is no server.
 export const repoUrl = (c: SyncConfig) => `${c.server ?? 'https://github.com'}/${c.repo}`;

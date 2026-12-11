@@ -5,9 +5,9 @@ import { now, uid } from './model';
 import { todayStr } from './dates';
 import { emptyPlan, uniquePath } from './trips';
 import { planPts, prefetchOverview } from './tiles';
-import { clearAuth, finishSignIn, freshAccess, loadAuth, startSignIn, type AuthState } from './auth';
+import { clearAuth, finishSignIn, freshAccess, loadAuth, signInWith, type AuthState, type ProviderId, type RepoChoice } from './auth';
 import { seedPlan } from './seed';
-import { configured, FOLDER, fetchRemote, mergePlans, samePlan, syncPlan } from './sync';
+import { configured, providerOf, FOLDER, fetchRemote, mergePlans, samePlan, syncPlan } from './sync';
 import type { Plan, SyncConfig, TripMeta, TripsState } from './types';
 
 export type SyncState = { status: 'off' | 'idle' | 'syncing' | 'ok' | 'error'; at?: number; error?: string };
@@ -35,9 +35,9 @@ interface Ctx {
   importTrip: (name: string, path: string) => Promise<string | null>;
   auth: AuthState | null;
   authError: string;
-  signIn: () => void;
+  signIn: (id: ProviderId) => Promise<void>;
   signOut: () => Promise<void>;
-  chooseRepo: (repo: string, branch: string) => Promise<void>;
+  chooseRepo: (repo: RepoChoice) => Promise<void>;
   effCfg: () => Promise<SyncConfig | null>;
 }
 
@@ -89,8 +89,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const effCfg = useCallback(async (): Promise<SyncConfig | null> => {
     const c = cfgRef.current;
     if (!c) return null;
-    if (!c.viaGitHub) return c;
-    const t = await freshAccess();
+    const p = providerOf(c);
+    if (!p) return c;
+    const t = await freshAccess(p);
     return t ? { ...c, token: t } : null;
   }, []);
 
@@ -103,7 +104,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSync((s) => ({ ...s, status: 'syncing' }));
     try {
       const c = await effCfg();
-      if (!c) throw new Error('Signed out of GitHub. Sign in again in Settings.');
+      if (!c) throw new Error('Signed out. Sign in again in Settings.');
       const merged = await syncPlan({ ...c, path: `${FOLDER}${activePath()}` }, p);
       if (tripsRef.current.active !== tid) {
         set(planKey(tid), merged).catch(() => {});
@@ -336,18 +337,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await clearAuth();
     setAuth(null);
-    if (cfgRef.current?.viaGitHub) saveCfg(null);
+    if (providerOf(cfgRef.current)) saveCfg(null);
   }, [saveCfg]);
 
-  const chooseRepo = useCallback(async (repo: string, branch: string) => {
-    saveCfg({ repo, branch, token: '', viaGitHub: true });
+  const chooseRepo = useCallback(async (r: RepoChoice) => {
+    saveCfg({ repo: r.full, branch: r.branch, token: '', provider: r.provider, ...(r.provider === 'github' ? {} : { server: new URL(r.id).origin }) });
   }, [saveCfg]);
 
   const value = useMemo<Ctx | null>(
     () => plan && {
       plan, update, setMeta, replacePlan, resetSeed, cfg, saveCfg, sync, syncNow: runSync, undo, redo,
       trips, activeTrip: trips.list.find((t) => t.id === trips.active) ?? trips.list[0], switchTrip, newTrip, renameTrip, archiveTrip, importTrip,
-      auth, authError, signIn: () => { void startSignIn(); }, signOut, chooseRepo, effCfg,
+      auth, authError, signIn: (id: ProviderId) => signInWith(id), signOut, chooseRepo, effCfg,
       canUndo: undoStack.current.length > 0, canRedo: redoStack.current.length > 0,
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

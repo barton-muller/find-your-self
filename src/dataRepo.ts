@@ -1,5 +1,5 @@
 import { BRAND } from './brand';
-import { createRepo, listRepos, writeMany } from './auth';
+import { createRepo, listRepos, writeMany, type RepoChoice } from './auth';
 
 // The starter files for a new data repo are the ones in data-template/, bundled at build time: the rules and scripts an AI agent needs.
 const raw = import.meta.glob(['../data-template/*.md', '../data-template/scripts/*.py'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -27,12 +27,12 @@ Data kept by web apps that use GitHub as their storage. Each app keeps its files
 - \`${BRAND.folder}/\`: trips for ${BRAND.name} (${BRAND.repo}). AI agents: read \`${BRAND.folder}/AGENTS.md\` first.
 `;
 
-export interface NewRepo { full: string; branch: string; ready: boolean }
+export interface NewRepo extends RepoChoice { ready: boolean }
 
 // Creates a private repo. ready is false when GitHub made the repo but the app cannot reach it yet.
-// The starter files are not written here: call pushStarterFiles afterwards, in the background.
+// The starter files are not written here: call pushStarterFiles afterwards, in the background (GitHub only).
 export async function createDataRepo(): Promise<NewRepo> {
-  let made: { full: string; branch: string } | null = null;
+  let made: RepoChoice | null = null;
   for (let n = 1; n <= 5 && !made; n++) {
     const name = n === 1 ? `${BRAND.folder}-data` : `${BRAND.folder}-data-${n}`;
     try {

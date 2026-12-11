@@ -4,6 +4,19 @@ import { Icon } from '../icons';
 import { repoUrl } from '../sync';
 import type { SyncConfig } from '../types';
 
+// Checks the repo and the token and returns the connection to save. The errors say what is wrong.
+export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
+  // This finds out which host it is, checks the repo and the token, and looks up the default branch.
+  const store = await storeFromUrl(url, { token: token.trim() || undefined, branch: branch.trim() || undefined });
+  const info = await store.repoInfo();
+  if (info.canWrite === false) throw new Error('The token can read this repo but not write to it. Give it write access.');
+  const address = new URL(url.trim());
+  const repo = address.pathname.replace(/\/+$/, '').replace(/\.git$/, '').replace(/^\//, '');
+  const github = address.hostname === 'github.com' || address.hostname === 'www.github.com';
+  const secret = token.trim() || decodeURIComponent(address.password || address.username);
+  return { token: secret, repo, server: github ? undefined : address.origin, branch: store.branch ?? info.defaultBranch };
+}
+
 // One form for every connection with a token: the address of the repo on any git host (GitHub, GitLab, Codeberg, Forgejo, Gitea),
 // an access token and, if it is not the default, a branch. The address can carry the token (https://token@host/group/name.git).
 export function TokenConnect({ cfg, onSave, children }: { cfg: SyncConfig | null; onSave: (c: SyncConfig) => void; children?: React.ReactNode }) {
@@ -17,15 +30,7 @@ export function TokenConnect({ cfg, onSave, children }: { cfg: SyncConfig | null
     setErr('');
     setBusy(true);
     try {
-      // This finds out which host it is, checks the repo and the token, and looks up the default branch. The errors say what is wrong.
-      const store = await storeFromUrl(url, { token: token.trim() || undefined, branch: branch.trim() || undefined });
-      const info = await store.repoInfo();
-      if (info.canWrite === false) throw new Error('The token can read this repo but not write to it. Give it write access.');
-      const address = new URL(url.trim());
-      const repo = address.pathname.replace(/\/+$/, '').replace(/\.git$/, '').replace(/^\//, '');
-      const github = address.hostname === 'github.com' || address.hostname === 'www.github.com';
-      const secret = token.trim() || decodeURIComponent(address.password || address.username);
-      onSave({ token: secret, repo, server: github ? undefined : address.origin, branch: store.branch ?? info.defaultBranch });
+      onSave(await connectWithToken(url, token, branch));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {

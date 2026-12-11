@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffDays } from '../dates';
 import { overviewCount, planPts, prefetchOverview } from '../tiles';
-import { configured, FOLDER, listRemoteTrips, type RemoteTrip } from '../sync';
+import { configured, providerOf, FOLDER, listRemoteTrips, type RemoteTrip } from '../sync';
 import { prettyName, slug, uniquePath } from '../trips';
 import { inviteCode, makeInviteLink, parseInvite } from '../invite';
 import { aiBrief } from '../aiBrief';
@@ -9,8 +9,9 @@ import { createDataRepo, pushStarterFiles } from '../dataRepo';
 import { authAvailable, history, installUrl, listRepos, readAt, rememberReturn, type RepoChoice } from '../auth';
 import { restorePlan } from '../model';
 import { useStore } from '../store';
-import { GithubMark, Icon, type IconName } from '../icons';
-import { TokenConnect } from './TokenConnect';
+import { Icon, type IconName } from '../icons';
+import { connectWithToken, TokenConnect } from './TokenConnect';
+import { SignIn } from './SignIn';
 import { copyText, weatherReport } from '../weather';
 import { BRAND } from '../brand';
 import type { Plan } from '../types';
@@ -35,7 +36,7 @@ function Sec({ id, num, icon, title, hint, children }: { id?: string; num?: numb
 }
 
 export function Settings() {
-  const { setMeta, cfg, saveCfg, sync, syncNow, plan, replacePlan, resetSeed, trips, activeTrip, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, signIn, signOut, chooseRepo, effCfg } = useStore();
+  const { setMeta, cfg, saveCfg, sync, syncNow, plan, replacePlan, resetSeed, trips, activeTrip, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, signOut, chooseRepo, effCfg } = useStore();
   const file = useRef<HTMLInputElement>(null);
   const [tiles, setTiles] = useState<string>('');
   const [wx, setWx] = useState('');
@@ -77,6 +78,7 @@ export function Settings() {
   const [repos, setRepos] = useState<RepoChoice[] | null>(null);
   const [repoMsg, setRepoMsg] = useState('');
   const [creating, setCreating] = useState(false);
+  const [tokenErr, setTokenErr] = useState('');
   const [versions, setVersions] = useState<{ sha: string; date: string; author: string }[] | null>(null);
   const [histMsg, setHistMsg] = useState('');
   const loadRepos = () => {
@@ -86,7 +88,7 @@ export function Settings() {
   };
   const fmtWhen = (d: string) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const loadHistory = async () => {
-    if (!configured(cfg) || !cfg.viaGitHub) return;
+    if (!configured(cfg) || providerOf(cfg) !== 'github') return;
     setHistMsg('Loading…');
     try {
       setVersions(await history(cfg.repo, `${FOLDER}${tripPath}`, cfg.branch));
@@ -114,9 +116,10 @@ export function Settings() {
     try {
       const r = await createDataRepo();
       if (!r.ready) { setRepoMsg(`Created ${r.full}, but the app cannot reach it yet. Tap Add existing and select it.`); loadRepos(); return; }
-      await chooseRepo(r.full, r.branch);
+      await chooseRepo(r);
       setRepoMsg('');
-      // the plan syncs first; the starter files for an AI agent follow in the background
+      // the plan syncs first; the starter files for an AI agent follow in the background (GitHub only)
+      if (r.provider !== 'github') return;
       setAiMsg('Adding the starter files for your AI agent…');
       pushStarterFiles(r.full, r.branch)
         .then(() => { setAiMsg('Starter files added.'); window.setTimeout(() => setAiMsg(''), 4000); })
@@ -241,7 +244,7 @@ export function Settings() {
       <Sec
         id="sync" num={3} icon="branch" title="Sync data to a git repo"
         hint={<>
-          Your trips are saved to a <b>private</b> git repo that you own, so every device stays in step. Sign in with GitHub, then pick a repo: <b>Add existing</b> lets the app use a repo you already have, and <b>New</b> creates a private one with the starter files an AI agent needs. For GitLab, Codeberg, Forgejo, Gitea or GitHub without signing in, use <b>Advanced</b> with the repo address and an access token.
+          Your trips are saved to a <b>private</b> git repo that you own, so every device stays in step. Sign in with GitHub, GitLab or Codeberg, then pick a repo, or create a private one with <b>New</b> (on GitHub with the starter files an AI agent needs). On GitHub, <b>Add existing</b> lets the app use a repo you already have. For Forgejo, Gitea or any host without signing in, use <b>Sign in with access token</b> with the repo address and a token.
           An AI coding agent such as Claude Code can then edit the same repo, so you can ask it to change your plan. The sign-in stays on this device.
         </>}
       >
@@ -251,7 +254,7 @@ export function Settings() {
               <Icon name="repo" size={22} className="ico" />
               <div>
                 <div>Syncing with <b>{cfg.repo}</b>{cfg.server && <> on {new URL(cfg.server).host}</>}</div>
-                {cfg.viaGitHub && auth && <div className="small">Signed in as <b>{auth.login}</b></div>}
+                {providerOf(cfg) && auth && <div className="small">Signed in as <b>{auth.login}</b></div>}
               </div>
             </div>
             <p className={`status s-${sync.status}`}>
@@ -264,13 +267,13 @@ export function Settings() {
             </p>
             <div className="actgrid">
               <button className="ibtn" onClick={syncNow}><Icon name="sync" size={18} /> Sync now</button>
-              <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: cfg.viaGitHub ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, server: cfg.server })}>
+              <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: providerOf(cfg) ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, server: cfg.server })}>
                 <Icon name="sparkle" size={18} /> Copy for AI
               </button>
-              {cfg.viaGitHub ? (
+              {providerOf(cfg) ? (
                 <>
                   <button className="ibtn" onClick={() => saveCfg(null)}><Icon name="repo" size={18} /> Choose another repo</button>
-                  <button className="ibtn danger" onClick={() => confirm('Sign out of GitHub on this device? Your trips stay here.') && signOut()}><Icon name="x" size={18} /> Sign out</button>
+                  <button className="ibtn danger" onClick={() => confirm('Sign out on this device? Your trips stay here.') && signOut()}><Icon name="x" size={18} /> Sign out</button>
                 </>
               ) : cfg.server ? null : (
                 <button className="ibtn wide" onClick={() => copyLink(makeInviteLink({ repo: cfg.repo, token: cfg.token, branch: cfg.branch }), 'Link copied. Open it on your other device and press Join.')}>
@@ -279,7 +282,7 @@ export function Settings() {
               )}
             </div>
             {aiMsg && <p className="small">{aiMsg}</p>}
-            {cfg.viaGitHub && (
+            {providerOf(cfg) === 'github' && (
               <details className="adv" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void loadHistory(); }}>
                 <summary>Version history</summary>
                 {histMsg && <p className="small">{histMsg}</p>}
@@ -297,7 +300,7 @@ export function Settings() {
                 {versions && versions.length === 0 && !histMsg && <p className="small">No versions yet. Sync first.</p>}
               </details>
             )}
-            {!cfg.viaGitHub && <details className="adv">
+            {!providerOf(cfg) && <details className="adv">
               <summary>Change connection</summary>
               <TokenConnect cfg={cfg} onSave={saveCfg}>
                 <button className="ibtn danger" onClick={() => saveCfg(null)}><Icon name="x" size={18} /> Disconnect</button>
@@ -309,34 +312,26 @@ export function Settings() {
           <div className="signin">
             {authError && <p className="small err">{authError}</p>}
             {!auth ? (
-              <button className="ghbtn" onClick={signIn}><GithubMark size={20} /> Sign in with GitHub</button>
+              <SignIn error={tokenErr} onToken={(v) => { setTokenErr(''); connectWithToken(v.url, v.token, v.branch).then(saveCfg).catch((e: Error) => setTokenErr(e.message)); }} />
             ) : (
               <>
                 <p className="lead">Signed in as <b>{auth.login}</b></p>
                 {repos && repos.length > 0 && (
                   <ul className="triplist">
                     {repos.map((r) => (
-                      <li key={r.full}><button className="tripbtn" onClick={() => chooseRepo(r.full, r.branch)}><Icon name="repo" size={18} /> <span>{r.full}</span></button></li>
+                      <li key={r.id}><button className="tripbtn" onClick={() => chooseRepo(r)}><Icon name="repo" size={18} /> <span>{r.full}</span></button></li>
                     ))}
                   </ul>
                 )}
                 {repoMsg && <p className="small">{repoMsg}</p>}
                 <div className="actgrid">
-                  <a className="btnlink ibtn" href={installUrl()} onClick={rememberReturn} target="_blank" rel="noreferrer"><Icon name="plus" size={18} /> Add existing</a>
+                  {installUrl() && <a className="btnlink ibtn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Icon name="plus" size={18} /> Add existing</a>}
                   <button className="ibtn" disabled={creating} onClick={makeRepo}><Icon name="plus" size={18} /> New</button>
                   <button className="ibtn wide danger" onClick={signOut}><Icon name="x" size={18} /> Sign out</button>
                 </div>
               </>
             )}
           </div>
-          <details className="adv">
-            <summary>Advanced: connect with a token</summary>
-            <p className="small">Use an access token instead of signing in. Paste the address of a repo on GitHub, Codeberg, a Forgejo or Gitea server, with a token that can write to it. The token stays on this device.</p>
-            <div className="guidelinks">
-              <a className="ibtn" href={BRAND.tokenGuide} target="_blank" rel="noreferrer"><Icon name="lock" size={16} /> How to create a token</a>
-            </div>
-            <TokenConnect cfg={null} onSave={saveCfg} />
-          </details>
           </>
         ) : (
           <>
@@ -361,7 +356,7 @@ export function Settings() {
         {wxText && <textarea readOnly value={wxText} rows={8} onFocus={(e) => e.currentTarget.select()} />}
       </Sec>
 
-      {configured(cfg) && !cfg.viaGitHub && !cfg.server && (
+      {configured(cfg) && !providerOf(cfg) && !cfg.server && (
         <Sec
           num={4} icon="link" title="Invite someone"
           hint="Make a link that sets up sync on another person's device, using this repo. They get their own branch, so their trips are saved separately, and they need no GitHub account. Anyone with the link can read and change everything in the repo."

@@ -164,11 +164,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       setTimeout(() => prefetchOverview(planPts(initial)).catch(() => {}), 4000);
     })();
-    const onVis = () => {
-      if (document.visibilityState === 'visible') runSync();
-    };
+    // keep in step without a button: on return, focus, reconnect, on leaving (flush) and every 30 s while open (also retries after an error)
+    const go = () => runSync();
+    const onVis = () => go();
+    const tick = window.setInterval(() => document.visibilityState === 'visible' && go(), 30_000);
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', go);
+    window.addEventListener('online', go);
+    return () => {
+      window.clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('focus', go);
+      window.removeEventListener('online', go);
+    };
   }, [runSync]);
 
   const persist = useCallback((p: Plan) => {

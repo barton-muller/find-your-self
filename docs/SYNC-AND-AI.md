@@ -129,3 +129,7 @@ The app says what went wrong, in words. The common ones:
 | Edits seem to be missing | Two devices changed the same stop before syncing. The later edit wins. Use *Undo* or check the repo history. |
 
 If something goes badly wrong, the repo history has every earlier version of `plan.json`.
+
+## When it syncs
+
+You never need to press Sync now. The app syncs about 1.5 seconds after an edit, when you return to the app or window, when the connection comes back, and every 30 seconds while it is open. A failed sync is retried the same way. Sync now is for checking the result.

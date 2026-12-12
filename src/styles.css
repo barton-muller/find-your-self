@@ -262,3 +262,6 @@ code { font-size: .92em; background: var(--bg2); padding: 1px 5px; border-radius
 .set .rowflex .ibtn { justify-content: center; }
 .ghbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 10px; border: 1px solid var(--gh-line); background: var(--gh); color: var(--gh-ink); font-weight: 600; }
 .signin { margin-top: 6px; } .signin .btnlink { text-align: center; justify-content: center; }
+.wait { display: flex; align-items: center; gap: 10px; padding: 14px 4px; font-weight: 600; }
+.spinner { width: 16px; height: 16px; border: 3px solid var(--accent); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+.selchip { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; font-size: 13px; }

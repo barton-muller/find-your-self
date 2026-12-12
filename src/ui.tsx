@@ -47,8 +47,3 @@ export function AutoTextarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>)
   }, [props.value]);
   return <textarea rows={1} {...props} ref={ref} />;
 }
-
-/** A spinner and a message while a slow step runs. Same look in every app that signs in to a git host. */
-export function Waiting({ text }: { text: string }) {
-  return <div className="wait" role="status"><span className="spinner" aria-hidden="true" />{text}</div>;
-}

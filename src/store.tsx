@@ -35,7 +35,6 @@ interface Ctx {
   importTrip: (name: string, path: string) => Promise<string | null>;
   auth: AuthState | null;
   authError: string;
-  authReady: boolean;
   signIn: (id: ProviderId) => Promise<void>;
   signOut: () => Promise<void>;
   chooseRepo: (repo: RepoChoice) => Promise<void>;
@@ -57,7 +56,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sync, setSync] = useState<SyncState>({ status: 'off' });
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [authError, setAuthError] = useState('');
-  const [authReady, setAuthReady] = useState(false);
   const planRef = useRef<Plan | null>(null);
   const cfgRef = useRef<SyncConfig | null>(null);
   const busy = useRef(false);
@@ -150,7 +148,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } catch {
         /* storage unavailable */
       }
-      setAuthReady(true);
       const state: TripsState = tr ?? { active: 'main', list: [{ id: 'main', name: 'Example trip' }] };
       const initial = p ?? seedPlan();
       tripsRef.current = state;
@@ -359,11 +356,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => plan && {
       plan, update, setMeta, replacePlan, resetSeed, cfg, saveCfg, sync, syncNow: runSync, undo, redo,
       trips, activeTrip: trips.list.find((t) => t.id === trips.active) ?? trips.list[0], switchTrip, newTrip, renameTrip, archiveTrip, importTrip,
-      auth, authError, authReady, signIn: (id: ProviderId) => signInWith(id), signOut, chooseRepo, effCfg,
+      auth, authError, signIn: (id: ProviderId) => signInWith(id), signOut, chooseRepo, effCfg,
       canUndo: undoStack.current.length > 0, canRedo: redoStack.current.length > 0,
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [plan, update, setMeta, replacePlan, resetSeed, cfg, saveCfg, sync, runSync, undo, redo, trips, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, authReady, signOut, chooseRepo, effCfg, undoStack.current.length, redoStack.current.length],
+    [plan, update, setMeta, replacePlan, resetSeed, cfg, saveCfg, sync, runSync, undo, redo, trips, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, signOut, chooseRepo, effCfg, undoStack.current.length, redoStack.current.length],
   );
   if (!value) return <div className="boot">Loading…</div>;
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

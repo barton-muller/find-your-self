@@ -26,6 +26,8 @@ const auth = createAuth({
   cleanUrl: () => `${location.pathname}#/settings`,
 });
 
+/** The createAuth() object itself, for the shared connect panel. */
+export const authApi = auth;
 export const providers = auth.providers;
 export const authAvailable = providers.length > 0;
 export const signInWith = (id: ProviderId) => auth.signIn(id);

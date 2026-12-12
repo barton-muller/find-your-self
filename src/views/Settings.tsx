@@ -5,14 +5,13 @@ import { configured, providerOf, FOLDER, listRemoteTrips, type RemoteTrip } from
 import { prettyName, slug, uniquePath } from '../trips';
 import { inviteCode, makeInviteLink, parseInvite } from '../invite';
 import { aiBrief } from '../aiBrief';
-import { createDataRepo, pushStarterFiles } from '../dataRepo';
-import { authAvailable, history, installUrl, listRepos, readAt, rememberReturn, type RepoChoice } from '../auth';
+import { pushStarterFiles } from '../dataRepo';
+import { authAvailable, history, readAt, type RepoChoice } from '../auth';
 import { restorePlan } from '../model';
 import { useStore } from '../store';
 import { Icon, SwapIcon, type IconName } from '../icons';
 import { connectWithToken, TokenConnect } from './TokenConnect';
-import { SignIn } from './SignIn';
-import { Waiting } from '../ui';
+import { ConnectPanel } from './ConnectPanel';
 import { copyText, weatherReport } from '../weather';
 import { BRAND } from '../brand';
 import type { Plan } from '../types';
@@ -37,7 +36,7 @@ function Sec({ id, num, icon, title, hint, children }: { id?: string; num?: numb
 }
 
 export function Settings() {
-  const { setMeta, cfg, saveCfg, sync, syncNow, plan, replacePlan, resetSeed, trips, activeTrip, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, authReady, signOut, chooseRepo, effCfg } = useStore();
+  const { setMeta, cfg, saveCfg, sync, syncNow, plan, replacePlan, resetSeed, trips, activeTrip, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, signOut, chooseRepo, effCfg } = useStore();
   const file = useRef<HTMLInputElement>(null);
   const [tiles, setTiles] = useState<string>('');
   const [wx, setWx] = useState('');
@@ -76,19 +75,8 @@ export function Settings() {
     setRemoteMsg('Checking the repo…');
     effCfg().then((c) => (c ? listRemoteTrips(c) : [])).then((r) => { setRemote(r); setRemoteMsg(''); }).catch((e) => setRemoteMsg(String(e.message ?? e)));
   };
-  const [repos, setRepos] = useState<RepoChoice[] | null>(null);
-  const [repoMsg, setRepoMsg] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [reposLoading, setReposLoading] = useState(false);
-  const [tokenErr, setTokenErr] = useState('');
   const [versions, setVersions] = useState<{ sha: string; date: string; author: string }[] | null>(null);
   const [histMsg, setHistMsg] = useState('');
-  const loadRepos = () => {
-    setRepoMsg('');
-    setReposLoading(true);
-    listRepos()
-      .then((r) => { setRepos(r); setRepoMsg(''); }).catch((e) => setRepoMsg(String(e.message ?? e))).finally(() => setReposLoading(false));
-  };
   const fmtWhen = (d: string) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const loadHistory = async () => {
     if (!configured(cfg) || providerOf(cfg) !== 'github') return;
@@ -113,27 +101,15 @@ export function Settings() {
       setHistMsg(String((e as Error).message ?? e));
     }
   };
-  const makeRepo = async () => {
-    setCreating(true);
-    setRepoMsg('');
-    try {
-      const r = await createDataRepo();
-      if (!r.ready) { setRepoMsg(`Created ${r.full}, but the app cannot reach it yet. Tap Add existing and select it.`); loadRepos(); return; }
-      await chooseRepo(r);
-      setRepoMsg('');
-      // the plan syncs first; the starter files for an AI agent follow in the background (GitHub only)
-      if (r.provider !== 'github') return;
-      setAiMsg('Adding the starter files for your AI agent…');
-      pushStarterFiles(r.full, r.branch, r.existing)
-        .then(() => { setAiMsg('Starter files added.'); window.setTimeout(() => setAiMsg(''), 4000); })
-        .catch((e: Error) => setAiMsg(`Could not add the starter files: ${e.message}`));
-    } catch (e) {
-      setRepoMsg(String((e as Error).message ?? e));
-    } finally {
-      setCreating(false);
-    }
+  // The connect step is the shared panel; it tells us which repo was chosen. A new repo also gets the starter files for an AI agent (GitHub only).
+  const onChoose = async (r: RepoChoice, info: { via: 'select' | 'new'; existing: boolean }) => {
+    await chooseRepo(r);
+    if (info.via !== 'new' || r.provider !== 'github') return;
+    setAiMsg('Adding the starter files for your AI agent…');
+    pushStarterFiles(r.full, r.branch, info.existing)
+      .then(() => { setAiMsg('Starter files added.'); window.setTimeout(() => setAiMsg(''), 4000); })
+      .catch((e: Error) => setAiMsg(`Could not add the starter files: ${e.message}`));
   };
-  useEffect(() => { if (auth && !configured(cfg)) loadRepos(); }, [auth, cfg]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(refreshRemote, [cfg, sync.status === 'ok']); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = trips.list.filter((t) => !t.archived);
   const known = new Set(trips.list.map((t) => t.path));
@@ -314,32 +290,7 @@ export function Settings() {
           <>
           <div className="signin">
             {authError && <p className="small err">{authError}</p>}
-            {!authReady ? (
-              <Waiting text="Checking sign-in…" />
-            ) : !auth ? (
-              <SignIn error={tokenErr} onToken={(v) => { setTokenErr(''); connectWithToken(v.url, v.token, v.branch).then(saveCfg).catch((e: Error) => setTokenErr(e.message)); }} />
-            ) : creating ? (
-              <Waiting text="Setting up your app-data repo…" />
-            ) : (
-              <>
-                <p className="lead">Signed in as <b>{auth.login}</b><br /><b>Next: choose a repo for your data.</b></p>
-                {reposLoading && <Waiting text="Loading your repos…" />}
-                {!reposLoading && repos && repos.length > 0 && (
-                  <ul className="triplist">
-                    {repos.map((r) => (
-                      <li key={r.id}><button className="tripbtn" onClick={() => chooseRepo(r)}><Icon name="repo" size={18} /> <span>{r.full}</span><span className="selchip"><Icon name="plus" size={16} /> Select</span></button></li>
-                    ))}
-                  </ul>
-                )}
-                {!reposLoading && repos && repos.length === 0 && !repoMsg && <p className="small">No repos yet. Press New to create one.</p>}
-                {repoMsg && <p className="small err">{repoMsg}</p>}
-                <div className="actgrid">
-                  {installUrl() && <a className="btnlink ibtn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Icon name="plus" size={18} /> Add existing</a>}
-                  <button className="ibtn" disabled={creating} onClick={makeRepo}><Icon name="plus" size={18} /> New</button>
-                  <button className="ibtn wide danger" onClick={signOut}><Icon name="signout" size={18} /> Sign out</button>
-                </div>
-              </>
-            )}
+            <ConnectPanel onChoose={onChoose} onToken={(v) => connectWithToken(v.url, v.token, v.branch).then(saveCfg)} onSignOut={() => void signOut()} refreshKey={auth?.login} />
           </div>
           </>
         ) : (

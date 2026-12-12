@@ -184,7 +184,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveT.current = window.setTimeout(() => set(planKey(tripsRef.current.active), p).catch(() => {}), 300);
     if (configured(cfgRef.current)) {
       window.clearTimeout(syncT.current);
-      syncT.current = window.setTimeout(runSync, 2500);
+      syncT.current = window.setTimeout(runSync, 1500);
     }
   }, [runSync]);
 

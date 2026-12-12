@@ -40,7 +40,7 @@ export async function createDataRepo(): Promise<NewRepo> {
   const made = await createRepo(DATA_REPO, 'Data for apps built on git-as-backend').catch((e: Error) => {
     throw new Error(/already exists/.test(e.message) ? `You already have a repo called ${DATA_REPO}, but this app cannot reach it yet. Add it with "Add existing".` : e.message);
   });
-  const ready = (await listRepos()).some((r) => r.id === made.id);
+  const ready = made.provider !== 'github' || (await listRepos()).some((r) => r.id === made.id); // elsewhere there is no install step, and a new repo can be missing from the list for a moment
   return { ...made, ready, existing: false };
 }
 

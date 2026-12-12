@@ -60,14 +60,29 @@ export async function readAt(repo: string, path: string, sha: string): Promise<s
   return f && 'text' in f ? f.text : null;
 }
 
+
+// A small notice while a sign-in the URL carries is being finished: the token exchange takes a moment, and without it the page looks as if nothing happened.
+function signInNotice(on: boolean) {
+  const ID = 'signin-wait';
+  document.getElementById(ID)?.remove();
+  if (!on) return;
+  const s = document.createElement('div');
+  s.id = ID;
+  s.setAttribute('role', 'status');
+  s.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:#100f0f;color:#fffcf0;font:14px/1.2 system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.35)';
+  s.innerHTML = '<style>@keyframes siw{to{transform:rotate(360deg)}}</style><span style="width:14px;height:14px;border:2px solid #fffcf0;border-top-color:transparent;border-radius:50%;animation:siw .8s linear infinite"></span>Signing in\u2026';
+  document.body.append(s);
+}
+
 // Called on every start. Finishes a sign-in the URL carries. Returns the sign-in, null when there was nothing to finish, or throws a readable message.
 export async function finishSignIn(): Promise<AuthState | null> {
   const q = new URLSearchParams(location.search);
   const returning = q.has('code') || q.has('error') || q.has('installation_id');
+  if (returning) signInNotice(true);
   try {
     if (!(await auth.handleReturn()) || !returning) return null;
     return loadAuth();
   } finally {
-    if (returning) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    if (returning) { signInNotice(false); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   }
 }

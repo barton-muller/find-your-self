@@ -12,7 +12,7 @@
     "test": "node scripts/sync-check.mjs && node scripts/model-check.mjs"
   },
   "dependencies": {
-    "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#e8c1ea95874996e1a7227ff567bfef17db7fca92",
+    "git-as-backend": "github:barton-muller/git-as-backend#v0.5.1",
     "idb-keyval": "^6.3.0",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",

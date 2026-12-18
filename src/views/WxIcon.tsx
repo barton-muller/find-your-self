@@ -1,4 +1,4 @@
-import { iconPath, rainDrops } from '../icons';
+import { iconPath, rainDrops } from '../glyphs';
 import { rainLevel, type Wx } from '../dayWeather';
 
 export function WxBody({ w }: { w: Wx }) {

@@ -5,12 +5,13 @@ import { now, uid } from './model';
 import { todayStr } from './dates';
 import { emptyPlan, uniquePath } from './trips';
 import { planPts, prefetchOverview } from './tiles';
-import { clearAuth, finishSignIn, freshAccess, loadAuth, signInWith, type AuthState, type ProviderId, type RepoChoice } from './auth';
+import { finishSignIn, freshAccess, loadAuth, type AuthState } from './auth';
 import { seedPlan } from './seed';
-import { configured, providerOf, FOLDER, fetchRemote, mergePlans, samePlan, syncPlan } from './sync';
-import type { Plan, SyncConfig, TripMeta, TripsState } from './types';
+import { configured, type DirectConfig, type SyncConfig } from './sync';
+import { FOLDER, fetchRemote, mergePlans, samePlan, syncPlan } from './tripSync';
+import type { Plan, TripMeta, TripsState } from './types';
 
-export type SyncState = { status: 'off' | 'idle' | 'syncing' | 'ok' | 'error'; at?: number; error?: string };
+export type SyncStatus = 'off' | 'idle' | 'syncing' | 'error';
 
 interface Ctx {
   plan: Plan;
@@ -19,9 +20,11 @@ interface Ctx {
   replacePlan: (p: Plan) => void;
   resetSeed: () => void;
   cfg: SyncConfig | null;
-  saveCfg: (c: SyncConfig | null) => void;
-  sync: SyncState;
-  syncNow: () => void;
+  setCfg: (c: SyncConfig | null) => void;
+  status: SyncStatus;
+  message: string;
+  lastSynced: number | null;
+  sync: () => Promise<void>;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -35,10 +38,8 @@ interface Ctx {
   importTrip: (name: string, path: string) => Promise<string | null>;
   auth: AuthState | null;
   authError: string;
-  signIn: (id: ProviderId) => Promise<void>;
-  signOut: () => Promise<void>;
-  chooseRepo: (repo: RepoChoice) => Promise<void>;
-  effCfg: () => Promise<SyncConfig | null>;
+  refreshAuth: () => Promise<void>;
+  effCfg: () => Promise<DirectConfig | null>;
 }
 
 const StoreCtx = createContext<Ctx>(null as unknown as Ctx);
@@ -48,12 +49,25 @@ const TRIPS_KEY = 'trips-v1';
 const CFG_KEY = 'sync-cfg-v1';
 const planKey = (id: string) => `plan:${id}`;
 
+// Settings saved by older versions have no `server` for GitHub and may say `viaGitHub` for a sign-in. The starter's code wants both spelled out;
+// the extra fields keep older builds working on the same device storage.
+const tidy = (c: SyncConfig | null | undefined): SyncConfig | null => {
+  if (!c || c.kind === 'gacb') return c ?? null;
+  const old = c as DirectConfig & { viaGitHub?: boolean };
+  const provider = old.provider ?? (old.viaGitHub ? 'github' as const : undefined);
+  return { ...old, provider, server: old.server || 'https://github.com' };
+};
+// What the trip sync can use: a direct connection to a git host (not a gacb share).
+const direct = (c: SyncConfig | null): c is DirectConfig => configured(c) && c.kind !== 'gacb';
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [cfg, setCfg] = useState<SyncConfig | null>(null);
+  const [cfg, setCfgState] = useState<SyncConfig | null>(null);
   const [trips, setTrips] = useState<TripsState>({ active: 'main', list: [{ id: 'main', name: 'My trip' }] });
   const tripsRef = useRef<TripsState>(trips);
-  const [sync, setSync] = useState<SyncState>({ status: 'off' });
+  const [status, setStatus] = useState<SyncStatus>('off');
+  const [message, setMessage] = useState('');
+  const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [authError, setAuthError] = useState('');
   const planRef = useRef<Plan | null>(null);
@@ -86,22 +100,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [saveTrips]);
 
   // the sync settings with a usable token: for a GitHub sign-in the access token is refreshed when it is about to expire
-  const effCfg = useCallback(async (): Promise<SyncConfig | null> => {
+  const effCfg = useCallback(async (): Promise<DirectConfig | null> => {
     const c = cfgRef.current;
-    if (!c) return null;
-    const p = providerOf(c);
-    if (!p) return c;
-    const t = await freshAccess(p);
+    if (!direct(c)) return null;
+    if (!c.provider) return c;
+    const t = await freshAccess(c.provider);
     return t ? { ...c, token: t } : null;
   }, []);
 
   const runSync = useCallback(async () => {
     const base = cfgRef.current;
     const p = planRef.current;
-    if (!configured(base) || !p || busy.current) return;
+    if (!direct(base) || !p || busy.current) return;
     busy.current = true;
     const tid = tripsRef.current.active;
-    setSync((s) => ({ ...s, status: 'syncing' }));
+    setStatus('syncing');
     try {
       const c = await effCfg();
       if (!c) throw new Error('Signed out. Sign in again in Settings.');
@@ -115,9 +128,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setPlan(final);
         set(planKey(tid), final).catch(() => {});
       }
-      setSync({ status: 'ok', at: Date.now() });
+      setLastSynced(Date.now());
+      setMessage('');
+      setStatus('idle');
     } catch (e) {
-      setSync({ status: 'error', error: e instanceof Error ? e.message : String(e), at: Date.now() });
+      setMessage(e instanceof Error ? e.message : String(e));
+      setStatus('error');
     } finally {
       busy.current = false;
     }
@@ -130,7 +146,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let c: SyncConfig | undefined;
       let firstRun = false;
       try {
-        c = await get<SyncConfig>(CFG_KEY);
+        c = tidy(await get<SyncConfig>(CFG_KEY)) ?? undefined;
         try {
           setAuth((await finishSignIn()) ?? (await loadAuth()));
         } catch (e) {
@@ -155,11 +171,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       planRef.current = initial;
       cfgRef.current = c ?? null;
       setPlan(initial);
-      setCfg(c ?? null);
+      setCfgState(c ?? null);
       // first launch ever: open Settings to prompt for the setup, but leave invite links and deep links alone
       if (firstRun && /^#?\/?(plan)?$/.test(location.hash)) location.replace('#/settings');
-      if (configured(c ?? null)) {
-        setSync({ status: 'idle' });
+      if (direct(c ?? null)) {
+        setStatus('idle');
         runSync();
       }
       setTimeout(() => prefetchOverview(planPts(initial)).catch(() => {}), 4000);
@@ -182,7 +198,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const persist = useCallback((p: Plan) => {
     window.clearTimeout(saveT.current);
     saveT.current = window.setTimeout(() => set(planKey(tripsRef.current.active), p).catch(() => {}), 300);
-    if (configured(cfgRef.current)) {
+    if (direct(cfgRef.current)) {
       window.clearTimeout(syncT.current);
       syncT.current = window.setTimeout(runSync, 1500);
     }
@@ -262,7 +278,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setHv((v) => v + 1);
     window.scrollTo(0, 0);
     setTimeout(() => prefetchOverview(planPts(next)).catch(() => {}), 2000);
-    if (configured(cfgRef.current)) runSync();
+    if (direct(cfgRef.current)) runSync();
   }, [runSync]);
 
   const switchTrip = useCallback(async (id: string) => {
@@ -304,7 +320,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const importing = useRef(new Set<string>());
   const importTrip = useCallback(async (name: string, path: string): Promise<string | null> => {
-    if (!configured(cfgRef.current)) return 'Connect a repository first.';
+    if (!direct(cfgRef.current)) return 'Connect a repository first.';
     if (importing.current.has(path)) return null; // a second tap while the first is still downloading
     const same = tripsRef.current.list.find((t) => t.path === path);
     if (same) { // already on this device: open it instead of adding a second copy
@@ -315,7 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     importing.current.add(path);
     try {
       const c = await effCfg();
-      if (!c) return 'Signed out of GitHub. Sign in again in Settings.';
+      if (!c) return 'Signed out. Sign in again in Settings.';
       const remote = await fetchRemote({ ...c, path: `${FOLDER}${path}` });
       if (!remote) return `No plan.json found at ${path}.`;
       await flush();
@@ -332,35 +348,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [flush, saveTrips, loadTrip, effCfg, switchTrip]);
 
-  const saveCfg = useCallback((c: SyncConfig | null) => {
+  const setCfg = useCallback((c0: SyncConfig | null) => {
+    const c = tidy(c0);
     cfgRef.current = c;
-    setCfg(c);
+    setCfgState(c);
     set(CFG_KEY, c).catch(() => {});
-    if (configured(c)) {
-      setSync({ status: 'idle' });
+    setMessage('');
+    if (direct(c)) {
+      setStatus('idle');
       runSync();
-    } else setSync({ status: 'off' });
+    } else setStatus('off');
   }, [runSync]);
 
-  const signOut = useCallback(async () => {
-    await clearAuth();
-    setAuth(null);
-    if (providerOf(cfgRef.current)) saveCfg(null);
-  }, [saveCfg]);
-
-  const chooseRepo = useCallback(async (r: RepoChoice) => {
-    saveCfg({ repo: r.full, branch: r.branch, token: '', provider: r.provider, ...(r.provider === 'github' ? {} : { server: new URL(r.id).origin }) });
-  }, [saveCfg]);
+  const refreshAuth = useCallback(async () => { setAuth(await loadAuth().catch(() => null)); }, []);
 
   const value = useMemo<Ctx | null>(
     () => plan && {
-      plan, update, setMeta, replacePlan, resetSeed, cfg, saveCfg, sync, syncNow: runSync, undo, redo,
+      plan, update, setMeta, replacePlan, resetSeed, cfg, setCfg, status, message, lastSynced, sync: runSync, undo, redo,
       trips, activeTrip: trips.list.find((t) => t.id === trips.active) ?? trips.list[0], switchTrip, newTrip, renameTrip, archiveTrip, importTrip,
-      auth, authError, signIn: (id: ProviderId) => signInWith(id), signOut, chooseRepo, effCfg,
+      auth, authError, refreshAuth, effCfg,
       canUndo: undoStack.current.length > 0, canRedo: redoStack.current.length > 0,
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [plan, update, setMeta, replacePlan, resetSeed, cfg, saveCfg, sync, runSync, undo, redo, trips, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, signOut, chooseRepo, effCfg, undoStack.current.length, redoStack.current.length],
+    [plan, update, setMeta, replacePlan, resetSeed, cfg, setCfg, status, message, lastSynced, runSync, undo, redo, trips, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, refreshAuth, effCfg, undoStack.current.length, redoStack.current.length],
   );
   if (!value) return <div className="boot">Loading…</div>;
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

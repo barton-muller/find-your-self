@@ -9,10 +9,10 @@ import { CitySearch } from './CitySearch';
 import { go } from '../nav';
 import { useStore } from '../store';
 import { suggest } from '../estimate';
-import { Icon } from '../icons';
+import { Icon } from '../gfyUi';
 import { locKey, useWeather, wxLabel, type WxReq } from '../dayWeather';
 import { WxIcon } from './WxIcon';
-import { AutoTextarea, LegSummary, modeIcon, Stepper } from '../ui';
+import { AutoTextarea, LegSummary, modeIcon, Stepper } from '../gfyUi';
 import type { Leg } from '../types';
 
 const MODES = ['Flight', 'Train', 'Bus', 'Minivan', 'Sleeper bus', 'Sleeper train', 'Boat', 'Ferry', 'Slow boat', 'Taxi', 'Motorbike', 'Car'];
@@ -116,7 +116,7 @@ export function Place({ id }: { id: string }) {
           }}
           onPick={(h) => edit((x) => { x.name = h.name; x.lat = h.lat; x.lng = h.lng; x.country = h.country; })}
         />
-        <div className="sub">
+        <div className="gsub">
           {arrive ? `${fmtDate(arrive)} → ${fmtDate(addDays(plan.start, arr + st.nights))}` : 'Not on a scheduled path'}
           {!s.onPath.has(id) && arrive && <span className="chip alt">alternative</span>}
         </div>
@@ -221,7 +221,7 @@ export function Place({ id }: { id: string }) {
         <LegEditor key={l.id} leg={l} fork={next.length > 1} active={s.activeLegs.has(l.id)} />
       ))}
 
-      <div className="actions">
+      <div className="gactions">
         <button onClick={() => update((d) => { const n = appendStop(d, id); setTimeout(() => go({ view: 'place', id: n }), 0); })}>
           <Icon name="plus" size={16} /> {next.length === 1 ? 'Insert stop after' : next.length === 0 ? 'Next stop' : 'Stop on active route'}
         </button>

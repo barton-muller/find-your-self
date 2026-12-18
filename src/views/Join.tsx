@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { Icon } from '../icons';
+import { Icon } from '../gfyUi';
 import { parseInvite } from '../invite';
 import { useStore } from '../store';
 
 const leave = (hash: string) => location.replace(`${location.pathname}${location.search}${hash}`);
 
 export function Join({ data }: { data: string }) {
-  const { cfg, saveCfg } = useStore();
+  const { cfg, setCfg } = useStore();
   const inv = parseInvite(data);
   const joined = useRef(false);
-  const same = !!inv && !!cfg && cfg.repo === inv.repo && cfg.branch === inv.branch && cfg.token === inv.token;
+  const same = !!inv && !!cfg && cfg.kind !== 'gacb' && cfg.repo === inv.repo && cfg.branch === inv.branch && cfg.token === inv.token;
   useEffect(() => {
     if (same && !joined.current) leave('#/plan');
   }, [same]);
@@ -27,7 +27,7 @@ export function Join({ data }: { data: string }) {
   }
   const accept = () => {
     joined.current = true;
-    saveCfg({ repo: inv.repo, token: inv.token, branch: inv.branch });
+    setCfg({ repo: inv.repo, token: inv.token, branch: inv.branch, server: 'https://github.com' });
     leave('#/settings');
   };
   return (

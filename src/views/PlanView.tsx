@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { addDays, diffDays, fmtDate, fmtShortDate, todayStr } from '../dates';
-import { Icon } from '../icons';
+import { Icon } from '../gfyUi';
 import {
   appendStop, branchesOf, canSwapNext, chosenOption, colorIndex, hotelNights, insertOnLeg, outs, schedule, setActiveOut, swapWithNext,
   toggleLegBooked, toggleStay,
 } from '../model';
 import { go } from '../nav';
-import { ssGet, ssSet } from '../storage';
+import { ssGet, ssSet } from '../localStore';
 import { useStore } from '../store';
-import { LegSummary, modeIcon, Stepper } from '../ui';
+import { LegSummary, modeIcon, Stepper } from '../gfyUi';
 import { Today } from './Today';
 import { WxIcon } from './WxIcon';
 import { locKey, useWeather, wxEnabled, wxLabel, type WxReq } from '../dayWeather';
@@ -118,7 +118,7 @@ export function PlanView() {
                     {isFork && <span className="chip fork">fork</span>}
                     {inCount > 1 && <span className="chip merge">merge</span>}
                   </h3>
-                  <div className="sub">
+                  <div className="gsub">
                     {fmtDate(arrive)} → {fmtDate(depart)}
                   </div>
                 </div>
@@ -174,7 +174,7 @@ export function PlanView() {
               );
               return (
                 <div className={`legrow ${night ? 'night' : ''}`} style={col(ci[id])}>
-                  <span className="line" />
+                  <span className="lrail" />
                   {night && o ? (
                     <span className="go nt" onClick={() => go({ view: 'place', id })}>
                       <span className="nt-icon"><Icon name="moon" size={20} /></span>

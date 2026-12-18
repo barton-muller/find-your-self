@@ -55,15 +55,6 @@ export interface Plan {
   todos?: Record<string, Todo>;
 }
 
-export interface SyncConfig {
-  token: string; // empty when signed in with an account: the access token then comes from the sign-in
-  provider?: 'github' | 'gitlab' | 'codeberg'; // set when connected by sign-in
-  viaGitHub?: boolean; // saved by older versions, the same as provider 'github'
-  repo: string;
-  branch: string;
-  server?: string; // base address of a GitLab, Forgejo, Gitea or Codeberg server (https://codeberg.org); unset for GitHub
-}
-
 export interface TripMeta {
   id: string;
   name: string;

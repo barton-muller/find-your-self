@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { addDays, diffDays, fmtShortDate, todayStr } from '../dates';
-import { Icon } from '../icons';
+import { Icon } from '../gfyUi';
 import { checklist, deleteTodo, schedule, sortCheck, toggleLegBooked, toggleStay, upsertTodo, type CheckItem } from '../model';
 import { go } from '../nav';
 import { useStore } from '../store';
@@ -47,7 +47,7 @@ export function Todo() {
           ) : (
             <b>{i.title}</b>
           )}
-          <div className="sub">
+          <div className="gsub">
             <span className={`due ${l.c}`}>{l.t}</span>
             {i.sub && ` · ${i.sub}`}
             {t && (
@@ -66,7 +66,7 @@ export function Todo() {
       <form className="card addtodo" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; update((p) => upsertTodo(p, { text: text.trim(), due: due || null })); setText(''); setDue(''); }}>
         <input value={text} placeholder="Add a to-do…" onChange={(e) => setText(e.target.value)} />
         <input type="date" value={due} aria-label="due date" onChange={(e) => setDue(e.target.value)} />
-        <button className="primary" type="submit" disabled={!text.trim()}><Icon name="plus" size={16} /></button>
+        <button className="primary" type="submit" aria-label="Add to-do" disabled={!text.trim()}><Icon name="plus" size={16} /></button>
       </form>
       <h2>Soonest first</h2>
       {open.length === 0 && <p className="muted">All done.</p>}

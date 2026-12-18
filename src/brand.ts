@@ -5,6 +5,8 @@ export const BRAND = {
   // Names this app's data in the browser. Sites on one origin (for example several github.io project pages) share browser storage,
   // so every app that runs there needs its own value. The GitHub sign-in token is shared on purpose.
   storage: 'gfy',
+  // The mtrl theme the app starts with. People can change it in Settings, Appearance.
+  theme: 'tealcaramel',
   // This app's folder in a data repo that other apps may share. Repos created from the app keep trips under it.
   folder: 'find-your-self',
   repo: 'https://github.com/barton-muller/find-your-self',

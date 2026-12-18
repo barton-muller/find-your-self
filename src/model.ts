@@ -405,3 +405,44 @@ export function restorePlan(current: Plan, old: Plan): Plan {
   };
   return { ...old, v: 1, metaUpdatedAt: t, stops: redo(current.stops, old.stops), legs: redo(current.legs, old.legs), todos: redo(current.todos, old.todos) };
 }
+
+
+// ---- What the starter's managed code expects from model.ts (see docs/UPDATING.md, "What managed files expect from yours") ----
+// This app does not sync with the starter's `syncState`: a trip is one file, `trips/<name>/plan.json`, merged by `mergePlans` in tripSync.ts,
+// so that old and new builds keep sharing repos. The names below exist because managed files import them (the share dialog, the connect
+// steps, check:starter). The three kinds are the three record maps of a plan; the files they name are not written by the app.
+export interface Rec { id: string; updatedAt: number; deleted?: boolean; sample?: boolean }
+export interface State { stops: Record<string, Stop>; legs: Record<string, Leg>; todos: Record<string, Todo> }
+export type Kind = keyof State;
+export const KINDS: readonly Kind[] = ['stops', 'legs', 'todos'];
+export const emptyState = (): State => ({ stops: {}, legs: {}, todos: {} });
+export const FILE = (k: Kind) => `${k}.json`;
+export const isDataPath = (p: string) => KINDS.some((k) => FILE(k) === p);
+export const stateOf = (p: Plan): State => ({ stops: p.stops, legs: p.legs, todos: p.todos ?? {} });
+
+const newest = <T extends Rec>(a: Record<string, T>, b: Record<string, T>) => {
+  const out: Record<string, T> = { ...a };
+  for (const [id, r] of Object.entries(b)) if (!out[id] || r.updatedAt > out[id].updatedAt) out[id] = r;
+  return out;
+};
+export const mergeState = (a: State, b: State): State => ({ stops: newest(a.stops, b.stops), legs: newest(a.legs, b.legs), todos: newest(a.todos, b.todos) });
+export function toFiles(s: State): Record<string, string> {
+  return Object.fromEntries(KINDS.map((k) => [FILE(k), `${JSON.stringify(s[k], null, 2)}\n`]));
+}
+export function fromFiles(files: Record<string, string>): State {
+  const s = emptyState();
+  for (const k of KINDS) { try { (s[k] as Record<string, Rec>) = JSON.parse(files[FILE(k)] ?? '{}'); } catch { /* keep empty */ } }
+  return s;
+}
+export function mergeFile(_path: string, _base: string | undefined, local: string | undefined, remote: string | undefined): string | null {
+  if (local === undefined) return remote ?? null;
+  if (remote === undefined) return local;
+  const k = KINDS.find((x) => FILE(x) === _path);
+  if (!k) return local;
+  const parse = (t: string) => { try { return JSON.parse(t) as Record<string, Rec>; } catch { return {}; } };
+  return `${JSON.stringify(newest(parse(local), parse(remote)), null, 2)}\n`;
+}
+export const DATA_README = `# Go Find Yourself data
+
+Each trip is one file, \`trips/<name>/plan.json\`, in the \`find-your-self/\` folder of this repo. See the app's docs/SYNC-AND-AI.md for the format and the rules for editing it.
+`;

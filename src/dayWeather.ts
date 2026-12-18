@@ -1,4 +1,5 @@
-import { get, lsGet, set } from './storage';
+import { get, set } from './storage';
+import { lsGet } from './localStore';
 import { useEffect, useMemo, useState } from 'react';
 import { addDays, todayStr } from './dates';
 

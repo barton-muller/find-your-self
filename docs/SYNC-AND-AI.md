@@ -76,7 +76,7 @@ Open the app, then *Settings*. The steps there are in order:
 
 1. **Your trip.** Name your trip, or pick one you already have. You can keep several trips on the device, with or without sync.
 2. **Trip dates.**
-3. **Sync data to a git repo.** Open **Advanced: connect with a token** (or **Change connection** if you are connected already) and enter:
+3. **Sync data to a git repo.** Press **Access token** under Sync (to change a token connection, disconnect it first) and enter:
    - **Repository address**: the address you would use for `git clone`, for example `https://github.com/you/my-trip-data.git`, `https://gitlab.com/you/my-trip-data.git` or `https://codeberg.org/you/my-trip-data.git`. GitLab addresses with subgroups work (`https://gitlab.com/group/sub/project.git`). You may also write `you/my-trip-data` for GitHub, or put the token in front of the host (`https://TOKEN@host/you/repo.git`).
    - **Access token**: the one you just made.
    - **Branch**: leave empty to use the repo's default branch.

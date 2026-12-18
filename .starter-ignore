@@ -1,0 +1,12 @@
+# Web only for now: no Tauri shell, no release pipeline (the Android and Mac app come later, see TODO.md).
+.github/workflows/release.yml
+scripts/check-android.mjs
+scripts/check-tauri.mjs
+scripts/setup-release.sh
+src-tauri/**
+package.json#devDependencies.@tauri-apps/cli
+package.json#scripts.tauri
+package.json#scripts.test:tauri
+package.json#scripts.test:android
+# The CSP needs the map tiles, OSRM and Open-Meteo, and the PWA caches map tiles. The managed file cannot add hosts (starter request 3).
+vite.config.ts

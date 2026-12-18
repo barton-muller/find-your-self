@@ -1,5 +1,5 @@
 import { BRAND } from './brand';
-import { writeMany } from './auth';
+import { writeMany } from './authExtras';
 
 // The starter files for a new data repo are the ones in data-template/, bundled at build time: the rules and scripts an AI agent needs.
 const raw = import.meta.glob(['../data-template/*.md', '../data-template/scripts/*.py'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

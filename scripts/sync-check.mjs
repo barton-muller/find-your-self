@@ -1,4 +1,4 @@
-// Runs src/sync.ts (the trip sync) against a fake server of every git host from git-as-backend, in Node: no browser, no network.
+// Runs src/tripSync.ts (the trip sync) against a fake server of every git host from git-as-backend, in Node: no browser, no network.
 //   npm run test:sync
 // It builds sync.ts with rolldown (it is a dependency of Vite), points fetch at the fake host, and runs the same trip scenarios on
 // GitHub, GitLab and Forgejo. A change to sync.ts, or to a host adapter in git-as-backend, that breaks one host shows up here.
@@ -11,9 +11,9 @@ import { rolldown } from 'rolldown';
 import { fakes } from 'git-as-backend/testing';
 
 const dir = mkdtempSync(join(tmpdir(), 'sync-check-'));
-const bundle = await rolldown({ input: 'src/sync.ts', platform: 'node' });
+const bundle = await rolldown({ input: 'src/tripSync.ts', platform: 'node' });
 await bundle.write({ file: join(dir, 'sync.mjs'), format: 'esm' });
-const { syncPlan, fetchRemote, listRemoteTrips, configured, FOLDER } = await import(pathToFileURL(join(dir, 'sync.mjs')));
+const { syncPlan, fetchRemote, listRemoteTrips, FOLDER } = await import(pathToFileURL(join(dir, 'sync.mjs')));
 
 const plan = (stops = {}, at = 1) => ({ v: 1, todos: {}, start: '2026-01-01', end: '2026-01-10', startId: 'a', metaUpdatedAt: at, stops, legs: {} });
 const stop = (name, updatedAt) => ({ id: name, name, updatedAt, nights: 1 });
@@ -36,7 +36,7 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
   const setup = (branch = 'u/anna') => {
     const server = make();
     globalThis.fetch = server.fetch;
-    const cfg = { token: `tok-${id}-${Math.random()}`, repo: 'me/data', server: origin, path: `${FOLDER}trips/t1/plan.json`, branch };
+    const cfg = { token: `tok-${id}-${Math.random()}`, repo: 'me/data', server: origin ?? 'https://github.com', path: `${FOLDER}trips/t1/plan.json`, branch };
     return { server, cfg };
   };
 
@@ -112,10 +112,9 @@ for (const [id, { make, server: origin }] of Object.entries(hosts)) {
   });
 }
 
-await test('configured: GitLab subgroups are fine, a plain word is not', () => {
-  assert.ok(configured({ token: 't', repo: 'group/sub/project', branch: 'main' }));
-  assert.ok(!configured({ token: 't', repo: 'project', branch: 'main' }));
-  assert.ok(!configured({ token: 't', repo: 'a/b', branch: 'main', server: 'http://insecure' }));
+await test('a plain http server is refused', async () => {
+  globalThis.fetch = fakes.forgejo().fetch;
+  await assert.rejects(() => syncPlan({ token: 't', repo: 'a/b', branch: 'main', server: 'http://insecure.example', path: `${FOLDER}trips/t1/plan.json` }, plan()));
 });
 
 rmSync(dir, { recursive: true, force: true });

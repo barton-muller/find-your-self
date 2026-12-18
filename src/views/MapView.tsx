@@ -1,14 +1,14 @@
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtShortDate, addDays, diffDays, todayStr } from '../dates';
-import { Icon } from '../icons';
+import { Icon } from '../gfyUi';
 import { TILE_URL } from '../tiles';
 import { chosenOption, colorIndex, liveLegs, liveStops, schedule } from '../model';
 import { esc } from '../html';
 import { go } from '../nav';
 import { useStore } from '../store';
-import { iconSvgString } from '../icons';
-import { modeIcon } from '../ui';
+import { iconSvgString } from '../glyphs';
+import { modeIcon } from '../gfyUi';
 import { laneIndex, offsetLine } from '../lanes';
 import { bundledRail } from '../rail';
 import { neRail } from '../ne';
@@ -16,6 +16,9 @@ import { arc, cached, kindOf, diag, retryFailed, route, routeKey, type Line } fr
 
 const railLine = async (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
   (await neRail(a, b).catch(() => null)) ?? bundledRail(a, b);
+
+// Leaflet draws SVG with colour attributes, which cannot hold var(): read the theme's colour once.
+const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 export function MapView() {
   const { plan } = useStore();
@@ -38,7 +41,7 @@ export function MapView() {
     L.tileLayer(TILE_URL, {
       maxZoom: 18,
       crossOrigin: true,
-      attribution: '© OpenStreetMap',
+      attribution: '\u00a9 OpenStreetMap',
     }).addTo(m);
     m.attributionControl.setPrefix(`build ${__BUILD__} | Leaflet`);
     layer.current = L.layerGroup().addTo(m);
@@ -168,8 +171,8 @@ export function MapView() {
         me.current?.remove();
         const ll: L.LatLngTuple = [pos.coords.latitude, pos.coords.longitude];
         me.current = L.layerGroup([
-          L.circle(ll, { radius: pos.coords.accuracy, color: '#205EA6', weight: 1, fillOpacity: 0.12 }),
-          L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#205EA6', fillOpacity: 1 }),
+          L.circle(ll, { radius: pos.coords.accuracy, color: token('--c0'), weight: 1, fillOpacity: 0.12 }),
+          L.circleMarker(ll, { radius: 7, color: token('--bg'), weight: 2, fillColor: token('--c0'), fillOpacity: 1 }),
         ]).addTo(m);
         m.setView(ll, Math.max(m.getZoom(), 9));
       },

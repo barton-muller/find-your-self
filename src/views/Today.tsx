@@ -1,9 +1,9 @@
 import { diffDays, fmtDate, todayStr } from '../dates';
-import { Icon } from '../icons';
+import { Icon } from '../gfyUi';
 import { activeOutLeg, chosenOption, hotelNights, schedule, toggleLegBooked, toggleStay } from '../model';
 import { go } from '../nav';
 import { useStore } from '../store';
-import { LegSummary } from '../ui';
+import { LegSummary } from '../gfyUi';
 
 export function Today({ s }: { s: ReturnType<typeof schedule> }) {
   const { plan, update } = useStore();
@@ -27,7 +27,7 @@ export function Today({ s }: { s: ReturnType<typeof schedule> }) {
       <div className="label">Today · {fmtDate(todayStr())} · day {d + 1} of {total + 1}</div>
       <div className="stop-head" onClick={() => go({ view: 'place', id })}>
         <h3>{st.name}</h3>
-        <span className="sub">{i === 0 ? 'arriving' : leaving ? 'departing' : `night ${i} of ${st.nights}`}</span>
+        <span className="gsub">{i === 0 ? 'arriving' : leaving ? 'departing' : `night ${i} of ${st.nights}`}</span>
       </div>
       {acts.length > 0 ? (
         <ul>{acts.map((a, k) => <li key={k}>{a}</li>)}</ul>

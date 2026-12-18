@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { countryOf } from '../cities';
 import { addDays, diffDays, fmtMonthName, fmtShortDate, todayStr } from '../dates';
-import { Icon, iconPath } from '../icons';
+import { iconPath } from '../glyphs';
+import { Icon } from '../gfyUi';
 import {
   chosenOption, colorIndex, ins, lanes, legExtra, legOvernight, liveLegs, liveStops, outs, schedule,
 } from '../model';
 import { go } from '../nav';
 import { useStore } from '../store';
-import { modeIcon } from '../ui';
-import { lsGet, lsSet } from '../storage';
+import { modeIcon } from '../gfyUi';
+import { lsGet, lsSet } from '../localStore';
 import { locKey, useWeather, type Wx, type WxReq } from '../dayWeather';
 import { WxBody } from './WxIcon';
 

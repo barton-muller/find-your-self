@@ -1,7 +1,7 @@
 {
-  "name": "go-find-yourself",
+  "name": "find-your-self",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,16 +9,33 @@
     "preview": "vite preview",
     "test:sync": "node scripts/sync-check.mjs",
     "test:model": "node scripts/model-check.mjs",
-    "test": "node scripts/sync-check.mjs && node scripts/model-check.mjs"
+    "test": "node scripts/sync-check.mjs && node scripts/model-check.mjs",
+    "usage": "uv run --project tools/usage-tracker usage-tracker report --project \"${npm_package_name}\"",
+    "badge": "uv run --project tools/usage-tracker usage-tracker badge \"${npm_package_name}\" --out .usage-badge",
+    "hook": "uv run --project tools/usage-tracker usage-tracker install-hook",
+    "test:ui": "playwright test",
+    "test:host": "node scripts/check-host.mjs",
+    "test:ui:host": "playwright test -c playwright.host.config.ts",
+    "screenshots": "node scripts/screenshots.mjs",
+    "sync:starter": "node scripts/sync-starter.mjs",
+    "rename": "node scripts/rename.mjs",
+    "test:gacb": "node scripts/check-gacb.mjs",
+    "check:starter": "node scripts/check-starter.mjs"
   },
   "dependencies": {
-    "git-as-backend": "github:barton-muller/git-as-backend#v0.5.1",
+    "@fabianlars/tauri-plugin-oauth": "^2.1.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "git-as-backend": "github:barton-muller/git-as-backend#v0.6.0",
     "idb-keyval": "^6.3.0",
     "leaflet": "^1.9.4",
+    "mtrl": "0.10.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@material-symbols/svg-400": "^0.40.0",
+    "@playwright/test": "^1.66.0",
     "@types/leaflet": "^1.9.22",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

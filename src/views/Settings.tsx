@@ -1,42 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffDays } from '../dates';
 import { overviewCount, planPts, prefetchOverview } from '../tiles';
-import { configured, providerOf, FOLDER, listRemoteTrips, type RemoteTrip } from '../sync';
+import { FOLDER, listRemoteTrips, type RemoteTrip } from '../tripSync';
 import { prettyName, slug, uniquePath } from '../trips';
 import { inviteCode, makeInviteLink, parseInvite } from '../invite';
 import { aiBrief } from '../aiBrief';
 import { pushStarterFiles } from '../dataRepo';
-import { authAvailable, history, readAt, type RepoChoice } from '../auth';
+import { history, readAt } from '../authExtras';
 import { restorePlan } from '../model';
 import { useStore } from '../store';
-import { Icon, SwapIcon, type IconName } from '../icons';
-import { connectWithToken, TokenConnect } from './TokenConnect';
-import { ConnectPanel } from './ConnectPanel';
+import { configured, type DirectConfig } from '../sync';
+import { icon } from '../icons';
+import { Icon } from '../gfyUi';
+import { Section } from '../ui';
+import { useConnect } from './connect/useConnect';
+import { ConnectSteps } from './connect/ConnectSteps';
+import { About } from './settings/About';
+import { Appearance } from './settings/Appearance';
 import { copyText, weatherReport } from '../weather';
 import { BRAND } from '../brand';
 import type { Plan } from '../types';
 
-function Sec({ id, num, icon, title, hint, children }: { id?: string; num?: number; icon: IconName; title: string; hint?: React.ReactNode; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <section id={id} className="card sec">
-      <div className="sec-head">
-        {num ? <span className="num">{num}</span> : <Icon name={icon} size={20} className="ico" />}
-        <h3>{title}</h3>
-        {hint && (
-          <button type="button" className="qbtn" aria-label="What is this?" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <Icon name="help" size={20} />
-          </button>
-        )}
-      </div>
-      {open && hint && <div className="hint">{hint}</div>}
-      {children}
-    </section>
-  );
-}
+const GITHUB = 'https://github.com';
 
 export function Settings() {
-  const { setMeta, cfg, saveCfg, sync, syncNow, plan, replacePlan, resetSeed, trips, activeTrip, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, auth, authError, signOut, chooseRepo, effCfg } = useStore();
+  const { setMeta, cfg, status, lastSynced, sync, plan, replacePlan, resetSeed, trips, activeTrip, switchTrip, newTrip, renameTrip, archiveTrip, importTrip, effCfg } = useStore();
+  const c = useConnect();
   const file = useRef<HTMLInputElement>(null);
   const [tiles, setTiles] = useState<string>('');
   const [wx, setWx] = useState('');
@@ -51,19 +40,17 @@ export function Settings() {
   const [aiMsg, setAiMsg] = useState('');
   const [pasted, setPasted] = useState('');
   const [pasteErr, setPasteErr] = useState('');
+  const conn: DirectConfig | null = configured(cfg) && cfg.kind !== 'gacb' ? cfg : null;
+  const viaToken = !!conn && !conn.provider;
+  const onGitHub = !!conn && conn.server === GITHUB;
   const makeInvite = () => {
-    if (!configured(cfg)) return;
+    if (!conn) return;
     const branch = `u/${slug(inviteName || 'friend')}`;
-    setInviteLink(makeInviteLink({ repo: cfg.repo, token: cfg.token, branch, name: inviteName.trim() || undefined }));
+    setInviteLink(makeInviteLink({ repo: conn.repo, token: conn.token ?? '', branch, name: inviteName.trim() || undefined }));
   };
-  const copyBrief = async (b: Parameters<typeof aiBrief>[0]) => {
-    setAiMsg((await copyText(aiBrief(b))) ? 'Copied. Paste it into your AI agent.' : 'Could not copy.');
-    window.setTimeout(() => setAiMsg(''), 4000);
-  };
-  const copyLink = async (link: string, ok: string) => {
-    setAiMsg((await copyText(link)) ? ok : 'Could not copy.');
-    window.setTimeout(() => setAiMsg(''), 5000);
-  };
+  const say = (m: string, ms = 4000) => { setAiMsg(m); window.setTimeout(() => setAiMsg(''), ms); };
+  const copyBrief = async (b: Parameters<typeof aiBrief>[0]) => say((await copyText(aiBrief(b))) ? 'Copied. Paste it into your AI agent.' : 'Could not copy.');
+  const copyLink = async (link: string, ok: string) => say((await copyText(link)) ? ok : 'Could not copy.', 5000);
   const joinFromPaste = (v: string) => {
     setPasted(v);
     const code = inviteCode(v);
@@ -71,28 +58,29 @@ export function Settings() {
     else setPasteErr(v.trim() ? 'This is not a valid invite link.' : '');
   };
   const refreshRemote = () => {
-    if (!configured(cfg)) { setRemote([]); setRemoteMsg(''); return; }
-    setRemoteMsg('Checking the repo…');
-    effCfg().then((c) => (c ? listRemoteTrips(c) : [])).then((r) => { setRemote(r); setRemoteMsg(''); }).catch((e) => setRemoteMsg(String(e.message ?? e)));
+    if (!conn) { setRemote([]); setRemoteMsg(''); return; }
+    setRemoteMsg('Checking the repo...');
+    effCfg().then((x) => (x ? listRemoteTrips(x) : [])).then((r) => { setRemote(r); setRemoteMsg(''); }).catch((e) => setRemoteMsg(String(e.message ?? e)));
   };
   const [versions, setVersions] = useState<{ sha: string; date: string; author: string }[] | null>(null);
   const [histMsg, setHistMsg] = useState('');
   const fmtWhen = (d: string) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const tripPath = activeTrip.path ?? uniquePath(activeTrip.name, trips.list);
   const loadHistory = async () => {
-    if (!configured(cfg) || providerOf(cfg) !== 'github') return;
-    setHistMsg('Loading…');
+    if (!conn || conn.provider !== 'github') return;
+    setHistMsg('Loading...');
     try {
-      setVersions(await history(cfg.repo, `${FOLDER}${tripPath}`, cfg.branch));
+      setVersions(await history(conn.repo, `${FOLDER}${tripPath}`, conn.branch));
       setHistMsg('');
     } catch (e) {
       setHistMsg(String((e as Error).message ?? e));
     }
   };
   const restore = async (v: { sha: string; date: string }) => {
-    if (!configured(cfg) || !confirm(`Go back to the version from ${fmtWhen(v.date)}? Your current plan is replaced, and your other devices follow.`)) return;
-    setHistMsg('Restoring…');
+    if (!conn || !confirm(`Go back to the version from ${fmtWhen(v.date)}? Your current plan is replaced, and your other devices follow.`)) return;
+    setHistMsg('Restoring...');
     try {
-      const text = await readAt(cfg.repo, `${FOLDER}${tripPath}`, v.sha);
+      const text = await readAt(conn.repo, `${FOLDER}${tripPath}`, v.sha);
       const old = text ? (JSON.parse(text) as Plan) : null;
       if (!old || old.v !== 1 || !old.stops || !old.legs) throw new Error('That version could not be read.');
       replacePlan(restorePlan(plan, old));
@@ -101,22 +89,19 @@ export function Settings() {
       setHistMsg(String((e as Error).message ?? e));
     }
   };
-  // The connect step is the shared panel; it tells us which repo was chosen. A new repo also gets the starter files for an AI agent (GitHub only).
-  const onChoose = async (r: RepoChoice, info: { via: 'select' | 'new'; existing: boolean }) => {
-    await chooseRepo(r);
-    if (info.via !== 'new' || r.provider !== 'github') return;
-    setAiMsg('Adding the starter files for your AI agent…');
-    pushStarterFiles(r.full, r.branch, info.existing)
-      .then(() => { setAiMsg('Starter files added.'); window.setTimeout(() => setAiMsg(''), 4000); })
-      .catch((e: Error) => setAiMsg(`Could not add the starter files: ${e.message}`));
+  const addStarterFiles = () => {
+    if (!conn) return;
+    say('Adding the starter files for your AI agent...', 8000);
+    pushStarterFiles(conn.repo, conn.branch, true)
+      .then(() => say('Starter files added.'))
+      .catch((e: Error) => say(`Could not add the starter files: ${e.message}`, 8000));
   };
-  useEffect(refreshRemote, [cfg, sync.status === 'ok']); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(refreshRemote, [cfg, lastSynced]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = trips.list.filter((t) => !t.archived);
   const known = new Set(trips.list.map((t) => t.path));
   const remoteOnly = remote.filter((r) => !known.has(r.path));
-  const tripPath = activeTrip.path ?? uniquePath(activeTrip.name, trips.list);
   const copyWeather = async () => {
-    setWx('Fetching…');
+    setWx('Fetching...');
     setWxText('');
     try {
       const t = await weatherReport(plan);
@@ -149,219 +134,143 @@ export function Settings() {
     }
   };
   const nights = Math.max(diffDays(plan.start, plan.end), 0);
-  const stIcon: IconName = sync.status === 'ok' ? 'check' : sync.status === 'error' ? 'alert' : sync.status === 'syncing' ? 'sync' : 'cloud';
 
   return (
     <div className="page set">
-      <section className="card brandcard">
-        <div className="brandrow">
-          <img src="./icon.svg" width={48} height={48} alt="" />
-          <div className="grow">
-            <b>{BRAND.name}</b>
-            <div className="small">{BRAND.tagline}</div>
-          </div>
-          <a className="iconbtn docs" href={BRAND.repo} target="_blank" rel="noreferrer" aria-label="Documentation (README)" title="Documentation (README)"><Icon name="bookopen" size={22} /></a>
-        </div>
-      </section>
-
-      <Sec
-        num={1} icon="flag" title="Your trip"
-        hint={<>Name your trip, or pick another one. Each trip is saved separately on this device. With sync on, each trip is also saved in your repo as <code>trips/&lt;name&gt;/plan.json</code>, and trips from your other devices show up here.</>}
-      >
-        <label className="fld"><span className="fl"><Icon name="flag" size={16} /> Name</span>
-          <input value={activeTrip.name} onChange={(e) => renameTrip(activeTrip.id, e.target.value)} placeholder="Name your trip" />
-        </label>
+      <Section title="Your trip">
+        <p className="line">Each trip is saved on this device. With sync on, each is also saved in your repo as <code>trips/&lt;name&gt;/plan.json</code>, and trips from your other devices show up here.</p>
+        <m-textfield label="Name" variant="outlined" placeholder="Name your trip" value={activeTrip.name} onInput={(e: any) => renameTrip(activeTrip.id, e.target.value)} />
         <ul className="triplist">
           {visible.map((t) => (
             <li key={t.id} className={t.id === trips.active ? 'on' : ''}>
               <button className="tripbtn" onClick={() => switchTrip(t.id)}>
-                <Icon name={t.id === trips.active ? 'check' : 'pin'} size={18} /> <span>{t.name || 'Untitled trip'}</span>
+                <Icon name={t.id === trips.active ? 'check' : 'pin'} size={20} /> <span>{t.name || 'Untitled trip'}</span>
               </button>
               {t.id !== trips.active && (
-                <button className="iconbtn sm" aria-label={`Archive ${t.name}`} title="Archive (hide on this device)" onClick={() => confirm(`Hide "${t.name}" on this device? Its file in the repo stays.`) && archiveTrip(t.id)}>
-                  <Icon name="archive" size={18} />
-                </button>
+                <m-icon-button aria-label={`Archive ${t.name}`} title="Archive (hide on this device)" icon={icon('archive')} onClick={() => confirm(`Hide "${t.name}" on this device? Its file in the repo stays.`) && archiveTrip(t.id)} />
               )}
             </li>
           ))}
           {remoteOnly.map((r) => (
             <li key={r.path} className="remote">
               <button className="tripbtn" onClick={async () => { const err = await importTrip(prettyName(r.name), r.path); if (err) alert(err); }}>
-                <Icon name="cloud" size={18} /> <span>{prettyName(r.name)}</span> <small>in your repo</small>
+                <Icon name="cloud" size={20} /> <span>{prettyName(r.name)}</span> <small>in your repo</small>
               </button>
-              <span className="iconbtn sm ghost"><Icon name="download" size={18} /></span>
             </li>
           ))}
-          <li>
-            {adding ? (
-              <form className="newtrip" onSubmit={(e) => { e.preventDefault(); newTrip(newName); setNewName(''); setAdding(false); }}>
-                <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name of the new trip" />
-                <button className="primary iconbtn" type="submit" aria-label="Create trip"><Icon name="check" size={20} /></button>
-                <button className="iconbtn" type="button" aria-label="Cancel" onClick={() => setAdding(false)}><Icon name="x" size={20} /></button>
-              </form>
-            ) : (
-              <button className="tripbtn add" onClick={() => setAdding(true)}><Icon name="plus" size={18} /> <span>New trip</span></button>
-            )}
-          </li>
         </ul>
-        {remoteMsg && <p className="small">{remoteMsg}</p>}
-        {!configured(cfg) && <p className="small">Trips saved in your repo appear here once sync is set up in step 3.</p>}
-      </Sec>
-
-      <Sec num={2} icon="calendar" title="Trip dates" hint="Set when this trip starts and ends. Dates for each stop follow from the nights you give it. You can change these any time, for example to add days at the end.">
-        <div className="grid2">
-          <label className="fld"><span className="fl"><Icon name="flag" size={16} /> Start</span>
-            <input type="date" value={plan.start} onChange={(e) => e.target.value && setMeta({ start: e.target.value })} />
-          </label>
-          <label className="fld"><span className="fl"><Icon name="pin" size={16} /> End</span>
-            <input type="date" value={plan.end} onChange={(e) => e.target.value && setMeta({ end: e.target.value })} />
-          </label>
-        </div>
-        <p className="small">{nights} nights. You can always extend later.</p>
-      </Sec>
-
-      <Sec
-        id="sync" num={3} icon="branch" title="Sync data to a git repo"
-        hint={<>
-          Your trips are saved to a <b>private</b> git repo that you own, so every device stays in step. Sign in with GitHub, GitLab or Codeberg, then pick a repo, or create a private one with <b>New</b> (on GitHub with the starter files an AI agent needs). On GitHub, <b>Add existing</b> lets the app use a repo you already have. For Forgejo, Gitea or any host without signing in, use <b>Sign in with access token</b> with the repo address and a token.
-          An AI coding agent such as Claude Code can then edit the same repo, so you can ask it to change your plan. The sign-in stays on this device.
-        </>}
-      >
-        {configured(cfg) ? (
-          <>
-            <div className="syncsum">
-              <Icon name="repo" size={22} className="ico" />
-              <div>
-                <div>Syncing with <b>{cfg.repo}</b>{cfg.server && <> on {new URL(cfg.server).host}</>}</div>
-                {providerOf(cfg) && auth && <div className="small">Signed in as <b>{auth.login}</b></div>}
-              </div>
-            </div>
-            <p className={`status s-${sync.status}`}>
-              <Icon name={stIcon} size={16} className={sync.status === 'syncing' ? 'spin' : ''} />
-              {sync.status === 'idle' && 'Waiting…'}
-              {sync.status === 'syncing' && 'Syncing…'}
-              {sync.status === 'ok' && `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString() : ''}`}
-              {sync.status === 'error' && `Error: ${sync.error}`}
-              {sync.status === 'off' && 'Not synced.'}
-            </p>
-            <div className="actgrid">
-              <button className="ibtn" onClick={syncNow}><Icon name="sync" size={18} /> Sync now</button>
-              <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: providerOf(cfg) ? undefined : cfg.token, branch: cfg.branch, trip: activeTrip.name, path: tripPath, server: cfg.server })}>
-                <Icon name="copy" size={18} /> Copy for AI
-              </button>
-              {providerOf(cfg) ? (
-                <>
-                  <button className="ibtn" aria-label="Change repo" title="Change repo" onClick={() => saveCfg(null)}><SwapIcon /></button>
-                  <button className="ibtn danger" onClick={() => confirm('Sign out on this device? Your trips stay here.') && signOut()}><Icon name="signout" size={18} /> Sign out</button>
-                </>
-              ) : cfg.server ? null : (
-                <button className="ibtn wide" onClick={() => copyLink(makeInviteLink({ repo: cfg.repo, token: cfg.token, branch: cfg.branch }), 'Link copied. Open it on your other device and press Join.')}>
-                  <Icon name="link" size={18} /> Copy link for another device
-                </button>
-              )}
-            </div>
-            {aiMsg && <p className="small">{aiMsg}</p>}
-            {providerOf(cfg) === 'github' && (
-              <details className="adv" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void loadHistory(); }}>
-                <summary>Version history</summary>
-                {histMsg && <p className="small">{histMsg}</p>}
-                {versions && versions.length > 0 && (
-                  <ul className="triplist">
-                    {versions.map((v, i) => (
-                      <li key={v.sha}>
-                        <button className="tripbtn" disabled={i === 0} onClick={() => restore(v)}>
-                          <Icon name={i === 0 ? 'check' : 'undo'} size={18} /> <span>{fmtWhen(v.date)}</span> <small>{i === 0 ? 'current' : v.author}</small>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {versions && versions.length === 0 && !histMsg && <p className="small">No versions yet. Sync first.</p>}
-              </details>
-            )}
-            {!providerOf(cfg) && <details className="adv">
-              <summary>Change connection</summary>
-              <TokenConnect cfg={cfg} onSave={saveCfg}>
-                <button className="ibtn danger" onClick={() => saveCfg(null)}><Icon name="signout" size={18} /> Disconnect</button>
-              </TokenConnect>
-            </details>}
-          </>
-        ) : authAvailable ? (
-          <>
-          <div className="signin">
-            {authError && <p className="small err">{authError}</p>}
-            <ConnectPanel onChoose={onChoose} onToken={(v) => connectWithToken(v.url, v.token, v.branch).then(saveCfg)} onSignOut={() => void signOut()} refreshKey={auth?.login} />
-          </div>
-          </>
+        {adding ? (
+          <form className="newtrip" onSubmit={(e) => { e.preventDefault(); void newTrip(newName); setNewName(''); setAdding(false); }}>
+            <m-textfield label="Name of the new trip" variant="outlined" value={newName} onInput={(e: any) => setNewName(e.target.value)} />
+            <m-icon-button type="submit" variant="filled" aria-label="Create trip" icon={icon('check')} />
+            <m-icon-button type="button" aria-label="Cancel" icon={icon('close')} onClick={() => setAdding(false)} />
+          </form>
         ) : (
+          <m-button variant="outlined" icon={icon('add')} onClick={() => setAdding(true)}>New trip</m-button>
+        )}
+        {remoteMsg && <p className="line">{remoteMsg}</p>}
+        {!conn && <p className="line">Trips saved in your repo appear here once sync is set up.</p>}
+      </Section>
+
+      <Section title="Trip dates">
+        <p className="line">When this trip starts and ends. The date of each stop follows from its nights. You can change these any time, for example to add days at the end.</p>
+        <div className="grid2">
+          <m-textfield label="Start" type="date" variant="outlined" value={plan.start} onInput={(e: any) => e.target.value && setMeta({ start: e.target.value })} />
+          <m-textfield label="End" type="date" variant="outlined" value={plan.end} onInput={(e: any) => e.target.value && setMeta({ end: e.target.value })} />
+        </div>
+        <p className="line">{nights} nights.</p>
+      </Section>
+
+      <Section title="Sync">
+        <p className="line">Your trips are saved to a private git repo that you own, so every device stays in step, and an AI agent such as Claude Code can edit the same repo. {BRAND.syncGuide && <a href={BRAND.syncGuide} target="_blank" rel="noreferrer">How it works</a>}</p>
+        <ConnectSteps c={c} />
+        {!conn && (
           <>
-            <div className="guidelinks">
-              <a className="ibtn" href={BRAND.syncGuide} target="_blank" rel="noreferrer"><Icon name="book" size={16} /> How to set up sync</a>
-              <a className="ibtn" href={BRAND.tokenGuide} target="_blank" rel="noreferrer"><Icon name="lock" size={16} /> How to create a token</a>
-            </div>
-            <label className="fld"><span className="fl"><Icon name="link" size={16} /> Got an invite link? Paste it here</span>
-              <input value={pasted} onChange={(e) => joinFromPaste(e.target.value)} placeholder="https://…#/j/…" autoCapitalize="none" autoCorrect="off" />
-              {pasteErr && <span className="small err">{pasteErr}</span>}
-            </label>
-            <TokenConnect cfg={null} onSave={saveCfg} />
+            <m-textfield label="Got an invite link? Paste it here" variant="outlined" placeholder="https://...#/j/..." value={pasted} onInput={(e: any) => joinFromPaste(e.target.value)} />
+            {pasteErr && <p className="line err">{pasteErr}</p>}
           </>
         )}
-      </Sec>
+        {conn && (
+          <div className="actgrid">
+            <m-button variant="outlined" icon={icon('content_copy')} onClick={() => copyBrief({ repo: conn.repo, token: conn.provider ? undefined : conn.token, branch: conn.branch, trip: activeTrip.name, path: tripPath, server: onGitHub ? undefined : conn.server })}>Copy for AI</m-button>
+            {viaToken && onGitHub && (
+              <m-button variant="outlined" icon={icon('link')} onClick={() => copyLink(makeInviteLink({ repo: conn.repo, token: conn.token ?? '', branch: conn.branch }), 'Link copied. Open it on your other device and press Join.')}>Link for another device</m-button>
+            )}
+            {conn.provider === 'github' && <m-button variant="outlined" icon={icon('folder')} onClick={addStarterFiles}>Add AI starter files</m-button>}
+          </div>
+        )}
+        {aiMsg && <p className="line">{aiMsg}</p>}
+        {status === 'error' && !conn && <p className="line err">Sync is not set up.</p>}
+        {conn?.provider === 'github' && (
+          <details className="adv" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void loadHistory(); }}>
+            <summary>Version history</summary>
+            {histMsg && <p className="line">{histMsg}</p>}
+            {versions && versions.length > 0 && (
+              <ul className="triplist">
+                {versions.map((v, i) => (
+                  <li key={v.sha}>
+                    <button className="tripbtn" disabled={i === 0} onClick={() => restore(v)}>
+                      <Icon name={i === 0 ? 'check' : 'undo'} size={20} /> <span>{fmtWhen(v.date)}</span> <small>{i === 0 ? 'current' : v.author}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {versions && versions.length === 0 && !histMsg && <p className="line">No versions yet. Sync first.</p>}
+          </details>
+        )}
+        {conn && <p className="line"><button className="linkbtn" onClick={() => void sync()}>Sync now</button></p>}
+      </Section>
 
-      <Sec icon="sun" title="Forecast for AI" hint="Copies the Open-Meteo forecast for every upcoming stop, at its planned dates, as text you can paste into an AI chat. You can also add a weather connector (MCP) to your AI tool.">
-        <div className="actgrid">
-          <button className="ibtn wide" onClick={copyWeather}><Icon name="copy" size={18} /> Copy forecast</button>
-        </div>
-        {wx && <p className="small">{wx}</p>}
-        {wxText && <textarea readOnly value={wxText} rows={8} onFocus={(e) => e.currentTarget.select()} />}
-      </Sec>
+      <Appearance />
 
-      {configured(cfg) && !providerOf(cfg) && !cfg.server && (
-        <Sec
-          num={4} icon="link" title="Invite someone"
-          hint="Make a link that sets up sync on another person's device, using this repo. They get their own branch, so their trips are saved separately, and they need no GitHub account. Anyone with the link can read and change everything in the repo."
-        >
+      {conn && viaToken && onGitHub && (
+        <Section title="Invite someone">
+          <p className="line">Makes a link that sets up sync on another person's device, using this repo. They get their own branch, so their trips are saved separately, and they need no GitHub account. Anyone with the link can read and change everything in the repo.</p>
           <div className="newtrip">
-            <input value={inviteName} onChange={(e) => { setInviteName(e.target.value); setInviteLink(''); }} placeholder="Their name" />
-            <button className="primary iconbtn" aria-label="Create invite link" onClick={makeInvite}><Icon name="link" size={20} /></button>
+            <m-textfield label="Their name" variant="outlined" value={inviteName} onInput={(e: any) => { setInviteName(e.target.value); setInviteLink(''); }} />
+            <m-icon-button variant="filled" aria-label="Create invite link" icon={icon('link')} onClick={makeInvite} />
           </div>
           {inviteLink && (
             <>
-              <input className="linkout" readOnly value={inviteLink} onFocus={(e) => e.currentTarget.select()} />
-              <div className="rowflex">
-                <button className="ibtn" onClick={() => copyText(inviteLink)}><Icon name="copy" size={16} /> Copy</button>
-                {typeof navigator.share === 'function' && <button className="ibtn" onClick={() => navigator.share({ title: 'Join my trips', url: inviteLink }).catch(() => {})}><Icon name="upload" size={16} /> Share</button>}
+              <m-textfield label="Invite link" variant="outlined" readonly value={inviteLink} />
+              <div className="actgrid">
+                <m-button variant="outlined" icon={icon('content_copy')} onClick={() => copyText(inviteLink)}>Copy</m-button>
+                {typeof navigator.share === 'function' && <m-button variant="outlined" icon={icon('upload')} onClick={() => navigator.share({ title: 'Join my trips', url: inviteLink }).catch(() => {})}>Share</m-button>}
+                <m-button variant="outlined" icon={icon('stars')} onClick={() => copyBrief({ repo: conn.repo, token: conn.token, branch: `u/${slug(inviteName || 'friend')}` })}>Copy for their AI agent</m-button>
               </div>
-              <div className="rowflex ailine">
-                <button className="ibtn" onClick={() => copyBrief({ repo: cfg.repo, token: cfg.token, branch: `u/${slug(inviteName || 'friend')}` })}>
-                  <Icon name="sparkle" size={16} /> Copy for their AI agent
-                </button>
-                <span className="small">{aiMsg}</span>
-              </div>
-              <p className="small">Send both privately. They contain the token.</p>
+              <p className="line">Send both privately. They contain the token.</p>
             </>
           )}
-        </Sec>
+        </Section>
       )}
 
-      <Sec icon="map" title="Offline map" hint="Saves the whole world at low detail and the area around your stops in more detail, so the map still works without a connection. Other areas are saved as you browse them.">
-        <div className="actgrid">
-          <button className="ibtn wide" onClick={() => { setTiles('Downloading…'); prefetchOverview(pts, true).then(refreshTiles); }}><Icon name="download" size={18} /> Download map</button>
-        </div>
-        <p className="small">{tiles}</p>
-      </Sec>
+      <Section title="Forecast for AI">
+        <p className="line">Copies the Open-Meteo forecast for every upcoming stop, at its planned dates, as text you can paste into an AI chat. You can also add a weather connector (MCP) to your AI tool.</p>
+        <m-button variant="outlined" icon={icon('content_copy')} onClick={copyWeather}>Copy forecast</m-button>
+        {wx && <p className="line">{wx}</p>}
+        {wxText && <textarea readOnly value={wxText} rows={8} onFocus={(e) => e.currentTarget.select()} />}
+      </Section>
 
-      <Sec icon="download" title="Backup" hint="Browsers can delete stored data, and iOS does so for sites you have not used for a while. Export a file now and then, or turn on sync.">
-        <div className="actgrid">
-          <button className="ibtn" onClick={exportJson}><Icon name="download" size={18} /> Export</button>
-          <button className="ibtn" onClick={() => file.current?.click()}><Icon name="upload" size={18} /> Import</button>
-          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])} />
-        </div>
-      </Sec>
+      <Section title="Offline map">
+        <p className="line">Saves the whole world at low detail and the area around your stops in more detail, so the map still works without a connection. Other areas are saved as you browse them.</p>
+        <m-button variant="outlined" icon={icon('download')} onClick={() => { setTiles('Downloading...'); prefetchOverview(pts, true).then(refreshTiles); }}>Download map</m-button>
+        <p className="line">{tiles}</p>
+      </Section>
 
-      <button className="danger ibtn resetbtn" onClick={() => confirm('Replace everything with the example trip?') && resetSeed()}>
-        <Icon name="trash" size={18} /> Reset to example trip
-      </button>
+      <Section title="Backup">
+        <p className="line">Browsers can delete stored data, and iOS does so for sites you have not used for a while. Export a file now and then, or turn on sync.</p>
+        <div className="actgrid">
+          <m-button variant="outlined" icon={icon('download')} onClick={exportJson}>Export</m-button>
+          <m-button variant="outlined" icon={icon('upload')} onClick={() => file.current?.click()}>Import</m-button>
+        </div>
+        <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])} />
+        <div className="sub">
+          <m-button variant="text" icon={icon('delete')} onClick={() => confirm('Replace everything with the example trip?') && resetSeed()}>Reset to example trip</m-button>
+        </div>
+      </Section>
+
+      <About />
 
       <footer className="foot">
         <p>
@@ -370,8 +279,8 @@ export function Settings() {
         </p>
         <p>
           Credits: weather and place search by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a>;
-          map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors;
-          rail lines from Natural Earth; road routes by OSRM. Build {__BUILD__}.
+          map data (c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors;
+          rail lines from Natural Earth; road routes by OSRM.
         </p>
       </footer>
     </div>

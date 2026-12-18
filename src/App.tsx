@@ -1,29 +1,34 @@
-import { useEffect, useMemo } from 'react';
-import { addDays, diffDays, fmtShortDate, todayStr } from './dates';
-import { Icon } from './icons';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { AppShell, type ShellView } from './AppShell';
+import { BRAND } from './brand';
+import { diffDays, todayStr } from './dates';
+import { icon } from './icons';
 import { checklist, schedule, totals } from './model';
-import { go, href, useRoute } from './nav';
+import { go, useRoute } from './nav';
 import { useStore } from './store';
+import { configured } from './sync';
+import { Ico } from './ui';
 import { MapView } from './views/MapView';
 import { Place } from './views/Place';
 import { PlanView } from './views/PlanView';
 import { Join } from './views/Join';
-import { Settings } from './views/Settings';
 import { Timeline } from './views/Timeline';
 import { Todo } from './views/Todo';
 
-const syncIcon = { off: null, idle: 'cloud', syncing: 'sync', ok: 'check', error: 'alert' } as const;
-const tabIcon = { plan: 'list', map: 'map', timeline: 'timeline', todo: 'todo' } as const;
-const tabName = { plan: 'Plan', map: 'Map', timeline: 'Timeline', todo: 'To-do' } as const;
+// Settings holds the sync steps and the trip tools and is not on the first screen: load it on idle instead of on the first tap.
+const loadSettings = () => import('./views/Settings');
+const Settings = lazy(() => loadSettings().then((m) => ({ default: m.Settings })));
+if (typeof window !== 'undefined') (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 2000)))(() => void loadSettings());
+
+const TITLES = { plan: 'Plan', map: 'Map', timeline: 'Timeline', todo: 'To-do', settings: 'Settings', join: 'Join' } as const;
 
 export function App() {
-  const { plan, sync, undo, redo, canUndo, canRedo } = useStore();
+  const { plan, status, sync: syncNow, undo, redo, canUndo, canRedo, cfg } = useStore();
   const route = useRoute();
   const sched = useMemo(() => schedule(plan), [plan]);
   const t = useMemo(() => totals(plan, sched), [plan, sched]);
-  const tab = route.view === 'place' ? 'plan' : route.view;
+  const tab = route.view === 'place' ? 'plan' : route.view === 'join' ? 'settings' : route.view;
   const total = diffDays(plan.start, plan.end);
-  const si = syncIcon[sync.status];
   const urgent = useMemo(() => {
     const today = diffDays(plan.start, todayStr());
     return checklist(plan, sched, today).filter((i) => !i.done && i.due !== null && i.due - today <= 7).length;
@@ -33,42 +38,39 @@ export function App() {
     return () => document.documentElement.classList.remove('lock');
   }, [route.view]);
 
-  return (
+  const budget = `${t.endDay}/${total} nights${t.over > 0 ? ` · ${t.over} over` : t.over < 0 ? ` · ${-t.over} free` : ''}`;
+  const title = tab === 'settings' ? TITLES[route.view === 'join' ? 'join' : 'settings'] : budget;
+  useEffect(() => { document.title = `${TITLES[tab]} - ${BRAND.name}`; }, [tab]);
+
+  const views: ShellView[] = [
+    { id: 'map', label: TITLES.map, icon: icon('map') },
+    { id: 'timeline', label: TITLES.timeline, icon: icon('timeline') },
+    { id: 'plan', label: TITLES.plan, icon: icon('format_list_bulleted') },
+    { id: 'todo', label: TITLES.todo, icon: icon('checklist'), badge: urgent },
+    { id: 'settings', label: TITLES.settings, icon: icon('settings'), badge: configured(cfg) ? 0 : 1 },
+  ];
+  const cloud = { off: ['cloud_off', configured(cfg) ? 'Not synced' : 'Set up sync'], idle: ['cloud_done', 'Synced'], syncing: ['sync', 'Syncing'], error: ['sync_problem', 'Sync failed'] }[status];
+  const actions = (
     <>
-      <header className="top">
-        <div className={`budget ${t.over > 0 ? 'over' : t.over < 0 ? 'under' : 'ok'}`}>
-          <b>{t.endDay}</b>/{total} nights
-          <small>
-            {fmtShortDate(plan.start)} → {fmtShortDate(addDays(plan.start, t.endDay))}
-            {t.over > 0 ? ` · ${t.over} over` : t.over < 0 ? ` · ${-t.over} free` : ''}
-          </small>
-        </div>
-        <span className="spacer" />
-        <button className="hb" aria-label="undo" disabled={!canUndo} onClick={undo}><Icon name="undo" size={20} /></button>
-        <button className="hb" aria-label="redo" disabled={!canRedo} onClick={redo}><Icon name="redo" size={20} /></button>
-        <a className={`sync s-${sync.status} ${route.view === 'settings' ? 'on' : ''}`} href={href({ view: 'settings' })} title={sync.error ?? sync.status} aria-label="settings">
-          {si && <Icon name={si} size={17} className={sync.status === 'syncing' ? 'spin' : ''} />}
-          <Icon name="settings" size={22} />
-        </a>
-      </header>
-      <main>
-        {route.view === 'plan' && <PlanView />}
-        {route.view === 'map' && <MapView />}
-        {route.view === 'timeline' && <Timeline />}
-        {route.view === 'place' && <Place id={route.id} />}
-        {route.view === 'todo' && <Todo />}
-        {route.view === 'settings' && <Settings />}
-        {route.view === 'join' && <Join data={route.data} />}
-      </main>
-      <nav className="tabs">
-        {(['map', 'timeline', 'plan', 'todo'] as const).map((v) => (
-          <button key={v} className={tab === v ? 'on' : ''} onClick={() => go({ view: v })}>
-            <Icon name={tabIcon[v]} size={22} />
-            {tabName[v]}
-            {v === 'todo' && urgent > 0 && <span className="badge">{urgent}</span>}
-          </button>
-        ))}
-      </nav>
+      <button className={`sync ${status}`} onClick={() => (status === 'off' ? go({ view: 'settings' }) : void syncNow())} aria-label={`${cloud[1]}. ${status === 'off' ? 'Open settings' : 'Sync now'}`}>
+        <Ico n={cloud[0]} /><span className="sync-text">{cloud[1]}</span>
+      </button>
+      <m-icon-button aria-label="Undo" icon={icon('undo')} disabled={canUndo ? undefined : true} onClick={undo} />
+      <m-icon-button aria-label="Redo" icon={icon('redo')} disabled={canRedo ? undefined : true} onClick={redo} />
     </>
+  );
+
+  return (
+    <AppShell views={views} active={tab} onChange={(v) => go({ view: v as 'plan' | 'map' | 'timeline' | 'todo' | 'settings' })} title={title} actions={actions}>
+      {route.view === 'plan' && <PlanView />}
+      {route.view === 'map' && <MapView />}
+      {route.view === 'timeline' && <Timeline />}
+      {route.view === 'place' && <Place id={route.id} />}
+      {route.view === 'todo' && <Todo />}
+      <Suspense fallback={null}>
+        {route.view === 'settings' && <Settings />}
+      </Suspense>
+      {route.view === 'join' && <Join data={route.data} />}
+    </AppShell>
   );
 }
